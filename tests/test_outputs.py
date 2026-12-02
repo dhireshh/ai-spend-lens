@@ -134,3 +134,15 @@ def test_dashboard_is_self_contained(demo_inputs, tmp_path):
     html = dashboard.render(build(rows, settings), tmp_path / "d.html", False).read_text()
     assert not re.search(r"(src|href)\s*=\s*[\"']?(https?:)?//", html)
     assert "@import" not in html and "fetch(" not in html
+
+
+def test_concentration_chart_is_labelled_by_rank_only(demo_inputs, tmp_path):
+    settings, rows, _ = demo_inputs
+    r = build(rows, settings)
+    html = dashboard.render(r, tmp_path / "d.html", False).read_text()
+    start = html.index("2. A few people drive most token spend")
+    chart = html[html.index("<svg", start):html.index("</svg>", start)]
+    labels = re.findall(r'text-anchor="end">([^<]+)</text>', chart)
+    assert labels[:5] == ["1", "2", "3", "4", "5"] and labels[5].startswith("Everyone else (")
+    assert not any(t in chart for t in r.rows["team"].unique())
+    assert "3 in Website and app, 1 in Finance and HR, 1 in Marketing" in html

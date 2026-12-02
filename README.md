@@ -96,7 +96,7 @@ This writes the demo exports to `output/demo/exports/`, then writes `dashboard.h
 
 ### Who sees names
 
-By default the dashboard and the board summary show teams only. People appear as counts, or as a rank and a team ("1. Website and app"). Personal API key names that could identify someone (like "Finance forecasting script") are shown as the tool and team instead. Shared services, such as the chatbot, keep their names.
+By default the dashboard and the board summary show teams only. People appear as counts, or by rank alone (1 to 5) in the token spend chart, with the team mix given in the sentence beside it. Personal API key names that could identify someone (like "Finance forecasting script") are shown as the tool and team instead. Shared services, such as the chatbot, keep their names.
 
 `licence_actions.csv` is the one output that names people. It is meant for the licence admin. It has one row per person, tool and action for the latest month:
 

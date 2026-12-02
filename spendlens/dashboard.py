@@ -424,8 +424,13 @@ that runs them.</p>
            .groupby(["person_id", "team"], as_index=False)["usage_cost_usd"].sum()
            .sort_values(["usage_cost_usd", "person_id"], ascending=[False, True]).reset_index(drop=True))
     top_n = len(c.top)
-    bars = [(f"{i + 1}. {t}", v * fx, "--series-1" if i < top_n else "--muted", f"NZ${v * fx:,.0f}")
-            for i, (t, v) in enumerate(zip(per["team"].head(12), per["usage_cost_usd"].head(12)))]
+    # Bars are labelled by rank only; the team mix is in the finding sentence and the table below.
+    bars = [(f"{i + 1}", v * fx, "--series-1", f"NZ${v * fx:,.0f}")
+            for i, v in enumerate(per["usage_cost_usd"].head(top_n))]
+    rest = per.iloc[top_n:]
+    if len(rest):
+        rest_usd = float(rest["usage_cost_usd"].sum())
+        bars.append((f"Everyone else ({len(rest)} people)", rest_usd * fx, "--muted", f"NZ${rest_usd * fx:,.0f}"))
     by_team_tok = (per.groupby("team").agg(people=("person_id", "count"), usd=("usage_cost_usd", "sum"))
                    .sort_values("usd", ascending=False))
     top_by_team = per.head(top_n)["team"].value_counts()
@@ -433,11 +438,11 @@ that runs them.</p>
                  f"{x.usd / c.named_total_usd:.0%}"] for t, x in by_team_tok.iterrows()]
     parts.append(f"""<section class="card"><h2>2. A few people drive most token spend</h2>
 <p class="lede">{esc(f['concentration'])} Token spend is pay-per-use charges from APIs and usage-billed tools.
-Shared services are kept out of this figure: they spent {nzd(c.service_total_usd, fx)} over the period. People are
-shown by rank and team.</p>
+Shared services are kept out of this figure: they spent {nzd(c.service_total_usd, fx)} over the period. The chart
+shows the top {top_n} by rank only.</p>
 <div class="legend"><span><i style="background:var(--series-1)"></i>Top {top_n}</span>
-<span><i style="background:var(--muted)"></i>Everyone else</span></div>
-{hbars(bars, width=760, label_w=210, title="Token spend by person, ranked, top 12, NZD")}
+<span><i style="background:var(--muted)"></i>Everyone else, together</span></div>
+{hbars(bars, width=760, label_w=210, title=f"Token spend of the top {top_n} people by rank, and everyone else together, NZD")}
 <h3>By team</h3>
 {table(["Team", "People with token spend", f"In the top {top_n}", "NZD", "USD", "Share"], tok_rows, num_cols={1, 2, 3, 4, 5})}
 </section>""")
