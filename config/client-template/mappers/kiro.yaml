@@ -1,0 +1,8 @@
+# Column names below match the demo export. Change them to match the client's export header row.
+tool: Kiro
+file: generic/kiro_usage.csv
+seat: true
+columns:
+  person: user
+  date: date
+activity_columns: [credits_used]

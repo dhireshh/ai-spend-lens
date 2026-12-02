@@ -1,0 +1,61 @@
+# Settings for a client run. Copy this folder, fill it in, then run:
+#   .venv/bin/python run.py analyse --exports <exports folder> --settings <this file>
+company: Client name
+demo: false                 # true marks every output "Fictional demo company, synthetic data"
+
+period:
+  start: 2026-06-01
+  end: 2026-11-30
+
+currency:
+  usd_to_nzd: 1.70          # NZD per 1 USD. Set this to the rate you want before a real run.
+  rate_date: 2026-12-01     # printed on every output next to the rate
+  rate_source:              # where the rate came from, eg "Reserve Bank of New Zealand B1 series".
+  rate_source_date:         # the date of that published rate. Leave both blank and the outputs
+                            # say the rate is illustrative.
+
+idle:
+  min_active_days: 4        # a seat with fewer active days than this in a month is idle
+
+spikes:
+  threshold_pct: 50         # flag a month-on-month jump in usage spend bigger than this
+  min_increase_usd: 250     # and bigger than this in dollars, so small numbers do not trigger it
+
+concentration:
+  top_n: 5
+
+# Tools that do the same job. Someone holding two or more from one group has overlapping seats.
+overlap_groups:
+  coding assistants: [GitHub Copilot, Cursor, Kiro, Codex]
+
+# Thresholds for the keep, fix or stop rules (see spendlens/verdicts.py).
+verdicts:
+  stop_idle_share: 0.6
+  fix_idle_share: 0.2
+  fix_unowned_share: 0.1
+
+# Where each export lives, relative to the exports folder.
+inputs:
+  staff: staff.csv
+  seat_prices: seat_prices.csv
+  # api_keys_file: api_keys.json    # optional: API key list kept beside the exports
+  anthropic:
+    usage: anthropic/usage_report_*.json
+    cost: anthropic/cost_report_*.json
+  openai:
+    usage: openai/usage_completions_*.json
+    costs: openai/costs_*.json
+  m365_copilot:
+    tool: Microsoft 365 Copilot
+    licences: m365/licences.csv
+    licence_columns: {person: User principal name, licences: Licenses}
+    licence_match: Microsoft 365 Copilot
+    activity: m365/copilot_dashboard_by_week.csv
+    activity_format: dashboard_weekly    # or graph_usage (estimate only, see README)
+    activity_columns: {person: PersonId, week_start: MetricDate, active_days: Total Copilot active days}
+
+# API keys: who each key belongs to. A key with no person is a shared service; give it an owner.
+# A key that is not listed shows up as "Unmapped ... key" with no owner.
+api_keys:
+  - {vendor: openai, key_id: key_REPLACE_ME, name: Customer service chatbot, service: true, team: Customer service, owner: }
+  - {vendor: anthropic, key_id: apikey_REPLACE_ME, name: Finance forecasting script, person: someone@client.example}

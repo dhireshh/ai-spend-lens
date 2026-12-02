@@ -1,0 +1,11 @@
+# Column names below match the demo export. Change them to match the client's export header row.
+tool: Codex
+file: generic/codex_usage.csv
+seat: true
+cost_in_cents: true
+columns:
+  person: email
+  date: date
+  tokens_in: input_tokens
+  tokens_out: output_tokens
+  usage_cost: cost_cents
