@@ -1,0 +1,97 @@
+# Fictional demo company: synthetic data.
+# Licence actions for November 2026. Amounts in NZD at NZ$1.70 per US$1 (illustrative rate set in config).
+# Contains staff names: share only with the licence admin.
+person,email,team,tool,action,reason,active_days,seat_cost_nzd_month,usage_nzd_month,tool_call
+Staff 031,,Website and app,Codex,Cancel seat,Mainly uses Cursor,3,51.0,14.3,FIX
+Staff 036,,Website and app,Codex,Cancel seat,Mainly uses Cursor,2,51.0,4.47,FIX
+Staff 038,,Website and app,Codex,Cancel seat,Mainly uses Cursor,4,51.0,22.58,FIX
+Staff 049,,Website and app,Codex,Cancel seat,Mainly uses Cursor,1,51.0,5.37,FIX
+Staff 083,,Website and app,Codex,Cancel seat,Mainly uses Cursor,4,51.0,21.73,FIX
+Staff 121,,Website and app,Codex,Cancel seat,Mainly uses Cursor,2,51.0,5.07,FIX
+Staff 124,,Website and app,Codex,Cancel seat,Mainly uses Cursor,1,51.0,2.29,FIX
+Staff 170,,Website and app,Codex,Cancel seat,Mainly uses Cursor,4,51.0,18.04,FIX
+Staff 182,,Website and app,Codex,Cancel seat,Mainly uses Cursor,4,51.0,16.59,FIX
+Staff 193,,Website and app,Codex,Cancel seat,Mainly uses Cursor,4,51.0,12.7,FIX
+Staff 010,,Website and app,Cursor,Cancel seat,Mainly uses Codex,3,68.0,9.86,KEEP
+Staff 119,,Website and app,Cursor,Cancel seat,Mainly uses Codex,5,68.0,12.94,KEEP
+Staff 010,,Website and app,GitHub Copilot,Cancel seat,GitHub Copilot is a STOP call,3,32.3,0.0,STOP
+Staff 031,,Website and app,GitHub Copilot,Cancel seat,GitHub Copilot is a STOP call,6,32.3,0.0,STOP
+Staff 036,,Website and app,GitHub Copilot,Cancel seat,GitHub Copilot is a STOP call,5,32.3,0.0,STOP
+Staff 038,,Website and app,GitHub Copilot,Cancel seat,GitHub Copilot is a STOP call,5,32.3,0.0,STOP
+Staff 049,,Website and app,GitHub Copilot,Cancel seat,GitHub Copilot is a STOP call,5,32.3,0.0,STOP
+Staff 083,,Website and app,GitHub Copilot,Cancel seat,GitHub Copilot is a STOP call,4,32.3,0.0,STOP
+Staff 119,,Website and app,GitHub Copilot,Cancel seat,GitHub Copilot is a STOP call,2,32.3,0.0,STOP
+Staff 121,,Website and app,GitHub Copilot,Cancel seat,GitHub Copilot is a STOP call,6,32.3,0.0,STOP
+Staff 124,,Website and app,GitHub Copilot,Cancel seat,GitHub Copilot is a STOP call,1,32.3,0.0,STOP
+Staff 170,,Website and app,GitHub Copilot,Cancel seat,GitHub Copilot is a STOP call,3,32.3,0.0,STOP
+Staff 182,,Website and app,GitHub Copilot,Cancel seat,GitHub Copilot is a STOP call,5,32.3,0.0,STOP
+Staff 193,,Website and app,GitHub Copilot,Cancel seat,GitHub Copilot is a STOP call,6,32.3,0.0,STOP
+Staff 010,,Website and app,Kiro,Cancel seat,Kiro is a STOP call,5,34.0,0.0,STOP
+Staff 031,,Website and app,Kiro,Cancel seat,Kiro is a STOP call,5,34.0,0.0,STOP
+Staff 036,,Website and app,Kiro,Cancel seat,Kiro is a STOP call,1,34.0,0.0,STOP
+Staff 038,,Website and app,Kiro,Cancel seat,Kiro is a STOP call,0,34.0,0.0,STOP
+Staff 049,,Website and app,Kiro,Cancel seat,Kiro is a STOP call,2,34.0,0.0,STOP
+Staff 083,,Website and app,Kiro,Cancel seat,Kiro is a STOP call,3,34.0,0.0,STOP
+Staff 119,,Website and app,Kiro,Cancel seat,Kiro is a STOP call,5,34.0,0.0,STOP
+Staff 121,,Website and app,Kiro,Cancel seat,Kiro is a STOP call,5,34.0,0.0,STOP
+Staff 124,,Website and app,Kiro,Cancel seat,Kiro is a STOP call,5,34.0,0.0,STOP
+Staff 170,,Website and app,Kiro,Cancel seat,Kiro is a STOP call,3,34.0,0.0,STOP
+Staff 182,,Website and app,Kiro,Cancel seat,Kiro is a STOP call,0,34.0,0.0,STOP
+Staff 193,,Website and app,Kiro,Cancel seat,Kiro is a STOP call,3,34.0,0.0,STOP
+Staff 022,,Customer service,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 024,,Customer service,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 032,,Customer service,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 044,,Customer service,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 055,,Customer service,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 059,,Customer service,Microsoft 365 Copilot,Take back seat,2 active days in November 2026,2,51.0,0.0,FIX
+Staff 070,,Customer service,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 075,,Customer service,Microsoft 365 Copilot,Take back seat,1 active days in November 2026,1,51.0,0.0,FIX
+Staff 076,,Customer service,Microsoft 365 Copilot,Take back seat,2 active days in November 2026,2,51.0,0.0,FIX
+Staff 085,,Customer service,Microsoft 365 Copilot,Take back seat,1 active days in November 2026,1,51.0,0.0,FIX
+Staff 086,,Customer service,Microsoft 365 Copilot,Take back seat,1 active days in November 2026,1,51.0,0.0,FIX
+Staff 092,,Customer service,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 095,,Customer service,Microsoft 365 Copilot,Take back seat,2 active days in November 2026,2,51.0,0.0,FIX
+Staff 099,,Customer service,Microsoft 365 Copilot,Take back seat,3 active days in November 2026,3,51.0,0.0,FIX
+Staff 104,,Customer service,Microsoft 365 Copilot,Take back seat,2 active days in November 2026,2,51.0,0.0,FIX
+Staff 116,,Customer service,Microsoft 365 Copilot,Take back seat,1 active days in November 2026,1,51.0,0.0,FIX
+Staff 122,,Customer service,Microsoft 365 Copilot,Take back seat,2 active days in November 2026,2,51.0,0.0,FIX
+Staff 129,,Customer service,Microsoft 365 Copilot,Take back seat,3 active days in November 2026,3,51.0,0.0,FIX
+Staff 131,,Customer service,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 137,,Customer service,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 153,,Customer service,Microsoft 365 Copilot,Take back seat,2 active days in November 2026,2,51.0,0.0,FIX
+Staff 165,,Customer service,Microsoft 365 Copilot,Take back seat,3 active days in November 2026,3,51.0,0.0,FIX
+Staff 171,,Customer service,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 191,,Customer service,Microsoft 365 Copilot,Take back seat,3 active days in November 2026,3,51.0,0.0,FIX
+Staff 197,,Customer service,Microsoft 365 Copilot,Take back seat,2 active days in November 2026,2,51.0,0.0,FIX
+Staff 002,,Finance and HR,Microsoft 365 Copilot,Take back seat,3 active days in November 2026,3,51.0,0.0,FIX
+Staff 014,,Finance and HR,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 025,,Finance and HR,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 057,,Finance and HR,Microsoft 365 Copilot,Take back seat,3 active days in November 2026,3,51.0,0.0,FIX
+Staff 100,,Finance and HR,Microsoft 365 Copilot,Take back seat,1 active days in November 2026,1,51.0,0.0,FIX
+Staff 148,,Finance and HR,Microsoft 365 Copilot,Take back seat,1 active days in November 2026,1,51.0,0.0,FIX
+Staff 167,,Finance and HR,Microsoft 365 Copilot,Take back seat,3 active days in November 2026,3,51.0,0.0,FIX
+Staff 173,,Finance and HR,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 190,,Finance and HR,Microsoft 365 Copilot,Take back seat,2 active days in November 2026,2,51.0,0.0,FIX
+Staff 039,,Marketing,Microsoft 365 Copilot,Take back seat,3 active days in November 2026,3,51.0,0.0,FIX
+Staff 050,,Marketing,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 118,,Marketing,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 133,,Marketing,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 168,,Marketing,Microsoft 365 Copilot,Take back seat,1 active days in November 2026,1,51.0,0.0,FIX
+Staff 015,,Warehouse and dispatch,Microsoft 365 Copilot,Take back seat,1 active days in November 2026,1,51.0,0.0,FIX
+Staff 089,,Warehouse and dispatch,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 093,,Warehouse and dispatch,Microsoft 365 Copilot,Take back seat,1 active days in November 2026,1,51.0,0.0,FIX
+Staff 101,,Warehouse and dispatch,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 134,,Warehouse and dispatch,Microsoft 365 Copilot,Take back seat,1 active days in November 2026,1,51.0,0.0,FIX
+Staff 155,,Warehouse and dispatch,Microsoft 365 Copilot,Take back seat,3 active days in November 2026,3,51.0,0.0,FIX
+Staff 179,,Warehouse and dispatch,Microsoft 365 Copilot,Take back seat,2 active days in November 2026,2,51.0,0.0,FIX
+Staff 188,,Warehouse and dispatch,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 031,,Website and app,Microsoft 365 Copilot,Take back seat,0 active days in November 2026,0,51.0,0.0,FIX
+Staff 038,,Website and app,Microsoft 365 Copilot,Take back seat,2 active days in November 2026,2,51.0,0.0,FIX
+Staff 119,,Website and app,Microsoft 365 Copilot,Take back seat,2 active days in November 2026,2,51.0,0.0,FIX
+Staff 014,,Finance and HR,Anthropic API,Check value of usage,"NZ$2,043 of usage in November 2026",,,2042.93,KEEP
+Staff 118,,Marketing,Anthropic API,Check value of usage,"NZ$1,736 of usage in November 2026",,,1736.49,KEEP
+Staff 010,,Website and app,Codex,Check value of usage,"NZ$2,129 of usage in November 2026",,,2129.42,FIX
+Staff 119,,Website and app,Codex,Check value of usage,"NZ$2,065 of usage in November 2026",,,2065.06,FIX
+Staff 182,,Website and app,Cursor,Check value of usage,"NZ$1,910 of usage in November 2026",,,1909.85,KEEP
+Staff 010,,Website and app,Codex,Keep seat,Relies on Codex most,16,51.0,2129.42,FIX
+Staff 119,,Website and app,Codex,Keep seat,Relies on Codex most,15,51.0,2065.06,FIX

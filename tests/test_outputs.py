@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 from reportlab import rl_config
 
-from spendlens import board_pdf, dashboard
+from spendlens import board_pdf, dashboard, licence_actions
 from spendlens.config import load_settings
 from spendlens.load import load_all
 from spendlens.pseudonyms import mapping, pseudonymise
@@ -56,13 +56,48 @@ def test_pseudonymise_hides_names_keeps_services_and_results(demo_inputs):
     assert len(a.spikes) == len(b.spikes)
 
 
-def test_no_staff_name_reaches_either_output(demo_inputs, tmp_path, plain_pdf):
+def staff_strings(staff):
+    return list(staff["person"]) + list(staff["person_id"])
+
+
+def test_dashboard_and_pdf_show_no_names_by_default(demo_inputs, tmp_path, plain_pdf):
+    settings, rows, staff = demo_inputs
+    r = build(rows, settings)   # no pseudonyms: privacy comes from showing teams only
+    html = dashboard.render(r, tmp_path / "d.html", False).read_text()
+    pdf = pdf_text(board_pdf.render(r, tmp_path / "b.pdf", False))
+    for x in staff_strings(staff):
+        assert x not in html and x not in pdf
+    # personal API key names could identify someone too
+    for key in ("Finance forecasting script", "Product description writer", "Roster planner"):
+        assert key not in html and key not in pdf
+    assert "licence_actions.csv" in html and "licence_actions.csv" in pdf
+
+
+def test_licence_actions_name_people_and_match_the_headline(demo_inputs, tmp_path):
+    settings, rows, staff = demo_inputs
+    r = build(rows, settings)
+    path = licence_actions.render(r, tmp_path / "la.csv")
+    text = path.read_text()
+    assert text.startswith("# Fictional demo company: synthetic data.")
+    df = pd.read_csv(path, comment="#")
+    assert set(df["person"]) <= set(staff["person"]) and df["email"].str.contains("@").all()
+    removed = df[df["action"].isin(["Cancel seat", "Take back seat"])]
+    assert removed["seat_cost_nzd_month"].sum() == pytest.approx(r.recoverable_monthly_usd * r.fx, abs=0.5)
+    assert not removed.duplicated(["person", "tool"]).any()
+    checks = df[df["action"] == "Check value of usage"]
+    assert set(r.concentration.top["person_id"]) <= set(checks["email"])
+    assert checks["seat_cost_nzd_month"].isna().all()        # no seat cost counted twice
+    assert (df[df["tool"] == "Microsoft 365 Copilot"]["action"] == "Take back seat").sum() == 50
+
+
+def test_licence_actions_with_pseudonyms_hide_names_and_emails(demo_inputs, tmp_path):
     settings, rows, staff = demo_inputs
     r = build(pseudonymise(rows, staff), settings)
-    html = dashboard.render(r, tmp_path / "d.html", True).read_text()
-    pdf = pdf_text(board_pdf.render(r, tmp_path / "b.pdf", True))
-    for name, email in zip(staff["person"], staff["person_id"]):
-        assert name not in html and email not in html and name not in pdf
+    text = licence_actions.render(r, tmp_path / "la.csv").read_text()
+    for x in staff_strings(staff):
+        assert x not in text
+    df = pd.read_csv(tmp_path / "la.csv", comment="#")
+    assert df["person"].str.match(r"Staff \d{3}$").all() and df["email"].isna().all()
 
 
 # ---------- labels on every output ----------

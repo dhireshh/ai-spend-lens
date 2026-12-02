@@ -13,7 +13,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from xml.sax.saxutils import escape
 
-from spendlens.dashboard import DEMO_MARK, findings, mon, nzd, usd
+from spendlens.dashboard import DEMO_MARK, findings, headlines, mon, nzd, usd
 from spendlens.results import Results
 
 INK = colors.HexColor("#191919")
@@ -36,23 +36,31 @@ def _story(r: Results, scale: float, pseudonymised: bool):
     h1 = style("h1", 17 * scale, bold=True, space=2)
     sub = style("sub", base * 0.92, colour=SECOND, space=8)
     label = style("label", base, colour=SECOND, space=0)
-    hero = style("hero", 30 * scale, bold=True, space=2, leading=1.15)
+    hero = style("hero", 24 * scale, bold=True, space=2, leading=1.15)
+    note = style("note", base * 0.92, colour=SECOND, space=0)
     body = style("body", base, space=4)
     h2 = style("h2", 12 * scale, bold=True, space=4)
     cell = style("cell", base * 0.95, space=0)
 
-    rec = r.recoverable_monthly_usd
+    hl = headlines(r)
+    width = A4[0] - 36 * mm - 12   # the frame keeps 6pt padding each side
     period = f"{r.rows['date'].min():%-d %B %Y} to {r.rows['date'].max():%-d %B %Y}"
     f = findings(r)
     story = [
         Paragraph(f"AI spend review: {escape(s.company)}", h1),
-        Paragraph(escape(f"Board summary. {period}." + (" Staff names replaced with pseudonyms." if pseudonymised else "")), sub),
-        Paragraph("Seat spend that could be recovered", label),
-        Paragraph(f"{nzd(rec, fx)} a month", hero),
-        Paragraph(escape(f"That is {nzd(rec * 12, fx)} a year ({usd(rec)} a month as billed), on seats nobody uses or that "
-                         f"duplicate another tool the same person uses more. Based on {mon(r.month)}. "
-                         f"Total AI spend over the period: {nzd(r.total_usd, fx)} ({usd(r.total_usd)})."), body),
-        Spacer(1, 6 * scale),
+        Paragraph(escape(f"Board summary. {period}. Teams only: named actions are in licence_actions.csv, for the "
+                         f"licence admin."), sub),
+    ]
+    heads = Table([[[Paragraph(escape(hl[f"{k}_label"]), label), Paragraph(escape(hl[f"{k}_value"]), hero),
+                     Paragraph(escape(hl[f"{k}_note"]), note)] for k in ("seat", "usage")]],
+                  colWidths=[width / 2, width / 2])
+    heads.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                               ("RIGHTPADDING", (0, 0), (-1, -1), 10)]))
+    story += [
+        heads,
+        Spacer(1, 4 * scale),
+        Paragraph(escape(f"{hl['basis']} Total AI spend over the period: {nzd(r.total_usd, fx)} ({usd(r.total_usd)})."), note),
+        Spacer(1, 8 * scale),
         Paragraph("What the data shows", h2),
     ]
     for i, key in enumerate(("idle", "concentration", "overlap", "spike"), start=1):
@@ -66,7 +74,6 @@ def _story(r: Results, scale: float, pseudonymised: bool):
         colour = CALL_COLOUR[v.call].hexval()[2:]
         data.append([Paragraph(f'<font color="#{colour}"><b>{v.call}</b></font>', cell), Paragraph(escape(v.tool), cell),
                      Paragraph(nzd(v.monthly_cost_usd, fx), cell), Paragraph(escape(v.reason), cell)])
-    width = A4[0] - 36 * mm
     t = Table(data, colWidths=[16 * mm, 38 * mm, 22 * mm, width - 76 * mm], repeatRows=1)
     t.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
@@ -75,6 +82,22 @@ def _story(r: Results, scale: float, pseudonymised: bool):
         ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3),
     ]))
     story.append(t)
+
+    story += [Spacer(1, 8 * scale), Paragraph("Next steps", h2)]
+    steps = [[Paragraph(f"<b>{h}</b>", cell) for h in ("Call", "Tool", "Next step", "Owner role", "Target date")]]
+    for v in r.verdicts:
+        colour = CALL_COLOUR[v.call].hexval()[2:]
+        steps.append([Paragraph(f'<font color="#{colour}"><b>{v.call}</b></font>', cell), Paragraph(escape(v.tool), cell),
+                      Paragraph(escape(v.next_step), cell), Paragraph(escape(v.owner_role), cell), ""])
+    st = Table(steps, colWidths=[16 * mm, 38 * mm, width - 130 * mm, 52 * mm, 24 * mm], repeatRows=1)
+    st.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LINEBELOW", (0, 0), (-1, -1), 0.5, GRID),
+        ("BOX", (4, 1), (4, -1), 0.5, GRID), ("INNERGRID", (4, 1), (4, -1), 0.5, GRID),
+        ("TOPPADDING", (0, 0), (-1, -1), 3 * scale), ("BOTTOMPADDING", (0, 0), (-1, -1), 3 * scale),
+        ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3),
+    ]))
+    story.append(st)
     return story
 
 

@@ -32,6 +32,8 @@ def summary(r: Results) -> str:
         f"Total AI spend: US${r.total_usd:,.0f} (NZ${r.total_usd * fx:,.0f})",
         f"Recoverable seat spend in {m}: US${r.recoverable_monthly_usd:,.0f} a month "
         f"(NZ${r.recoverable_monthly_usd * fx:,.0f}, NZ${r.recoverable_monthly_usd * fx * 12:,.0f} a year)",
+        f"Usage spend needing a value check in {m}: NZ${r.value_check['total_usd'] * fx:,.0f} "
+        f"(top people NZ${r.value_check['top_people_usd'] * fx:,.0f}, unowned NZ${r.value_check['unowned_usd'] * fx:,.0f})",
         "",
         "Copilot idle seats by month:",
     ]
@@ -40,8 +42,8 @@ def summary(r: Results) -> str:
                      f"US${x.idle_cost_usd:,.0f}")
     lines += ["", f"Top {len(c.top)} share of named token spend: {c.top_share:.0%} "
               f"(of US${c.named_total_usd:,.0f}; shared services US${c.service_total_usd:,.0f} kept separate)"]
-    for x in c.top.itertuples():
-        lines.append(f"  {x.person} ({x.team}): US${x.usage_cost_usd:,.0f} ({x.share:.0%})")
+    for i, x in enumerate(c.top.itertuples(), start=1):
+        lines.append(f"  {i}. {x.team}: US${x.usage_cost_usd:,.0f} ({x.share:.0%})")
     ov = r.overlap
     if len(ov):
         people = ov["person_id"].nunique()
@@ -51,8 +53,8 @@ def summary(r: Results) -> str:
             f"{k}: {v}" for k, v in ov.groupby("person_id")["tool"].count().value_counts().sort_index().items()))
     lines += ["", "Spikes:"]
     for x in r.spikes.itertuples():
-        lines.append(f"  {x.source} ({x.tool}) {x.month}: US${x.previous_usd:,.0f} -> US${x.spend_usd:,.0f} "
-                     f"(+{x.increase_pct:.0f}%), owner: {r.name_of(x.owner)}{'  << FLAG' if x.flagged else ''}")
+        lines.append(f"  {r.team_label(x.source)} ({x.tool}) {x.month}: US${x.previous_usd:,.0f} -> "
+                     f"US${x.spend_usd:,.0f} (+{x.increase_pct:.0f}%), owner named: {'no  << FLAG' if x.flagged else 'yes'}")
     lines += ["", "Keep, fix or stop:"]
     for v in r.verdicts:
         lines.append(f"  {v.call:5} {v.tool}: {v.reason}")
@@ -60,7 +62,7 @@ def summary(r: Results) -> str:
 
 
 def run(exports: Path, settings_path: Path, out: Path, pseudonymise: bool) -> Results:
-    from spendlens import board_pdf, dashboard
+    from spendlens import board_pdf, dashboard, licence_actions
     from spendlens.pseudonyms import pseudonymise as hide_names
 
     settings = load_settings(settings_path)
@@ -71,7 +73,8 @@ def run(exports: Path, settings_path: Path, out: Path, pseudonymise: bool) -> Re
     print(summary(results))
     d = dashboard.render(results, out / "dashboard.html", pseudonymise)
     b = board_pdf.render(results, out / "board_summary.pdf", pseudonymise)
-    print(f"\nWrote {d}\nWrote {b}")
+    la = licence_actions.render(results, out / "licence_actions.csv")
+    print(f"\nWrote {d}\nWrote {b}\nWrote {la}  (names people: for the licence admin only)")
     return results
 
 
@@ -79,12 +82,12 @@ def main(argv=None):
     p = argparse.ArgumentParser(description="AI spend lens")
     sub = p.add_subparsers(dest="cmd", required=True)
     d = sub.add_parser("demo", help="generate the Ashby Garden Supplies demo data and analyse it")
-    d.add_argument("--pseudonymise", action="store_true", help="replace staff names with pseudonyms")
+    d.add_argument("--pseudonymise", action="store_true", help="use pseudonyms in licence_actions.csv")
     a = sub.add_parser("analyse", help="analyse real exports")
     a.add_argument("--exports", required=True, type=Path, help="folder holding the exports")
     a.add_argument("--settings", required=True, type=Path, help="settings.yaml for this client")
     a.add_argument("--out", type=Path, default=HERE / "output", help="where to write the outputs")
-    a.add_argument("--pseudonymise", action="store_true", help="replace staff names with pseudonyms")
+    a.add_argument("--pseudonymise", action="store_true", help="use pseudonyms in licence_actions.csv")
     args = p.parse_args(argv)
 
     if args.cmd == "demo":

@@ -144,3 +144,22 @@ def recoverable_seats(sm: pd.DataFrame, ov: pd.DataFrame, month: pd.Period) -> p
     cur = cur.merge(dup, on=["tool", "person_id"], how="left")
     cur["duplicate"] = cur["duplicate"].fillna(False).astype(bool)
     return cur[cur["idle"] | cur["duplicate"]].reset_index(drop=True)
+
+
+def value_check_spend(rows: pd.DataFrame, top_people: list[str], month: pd.Period) -> dict[str, float]:
+    """Usage spend in `month` that needs a value check: the top people's token spend plus
+    usage spend with no named owner. The two parts never overlap, because a named person's
+    own spend is always owned by them."""
+    cur = rows[(rows["month"] == month) & (rows["usage_cost_usd"] > 0)]
+    top = float(cur.loc[cur["person_id"].isin(top_people) & ~cur["is_service"], "usage_cost_usd"].sum())
+    unowned = float(cur.loc[~cur["owner"].map(has_owner), "usage_cost_usd"].sum())
+    return {"top_people_usd": top, "unowned_usd": unowned, "total_usd": top + unowned}
+
+
+def idle_by_team(sm: pd.DataFrame, tool: str, month: pd.Period) -> pd.DataFrame:
+    """Seats, idle seats and idle share per team for one tool in one month, worst share first."""
+    cur = sm[(sm["tool"] == tool) & (sm["month"] == month)]
+    out = cur.groupby("team", as_index=False).agg(seats=("person_id", "count"), idle_seats=("idle", "sum"),
+                                                  idle_cost_usd=("seat_cost_usd", lambda s: s[cur.loc[s.index, "idle"]].sum()))
+    out["idle_share"] = out["idle_seats"] / out["seats"]
+    return out.sort_values(["idle_share", "seats"], ascending=[False, False]).reset_index(drop=True)

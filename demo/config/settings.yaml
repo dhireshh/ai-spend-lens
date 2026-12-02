@@ -32,6 +32,12 @@ verdicts:
   stop_idle_share: 0.6
   fix_idle_share: 0.2
   fix_unowned_share: 0.1
+  # Value check: when usage is at least this share of a tool's monthly cost...
+  value_usage_share: 0.5
+  # ...and this many people or fewer account for at least this share of that usage,
+  value_max_people: 3
+  value_people_share: 0.75
+  # the call asks for a check of what that usage produces.
 
 # Where each export lives, relative to the exports folder.
 inputs:

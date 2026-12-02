@@ -6,12 +6,19 @@ A tool that reads a company's AI billing and usage exports and answers three que
 2. Which paid seats sit idle?
 3. For each AI tool, should we keep it, fix how we use it, or stop paying for it?
 
-It produces two things: a dashboard you open in a web browser, and a one-page PDF summary for a board or leadership team.
+It produces three things:
 
-**See the sample outputs** from the fictional demo company, with staff names replaced by pseudonyms:
+- a dashboard you open in a web browser,
+- a one-page PDF summary for a board or leadership team, with next steps,
+- a list of licence actions for the licence admin.
+
+The dashboard and the PDF show teams only, never a person's name. Named people appear only in the licence actions list.
+
+**See the sample outputs** from the fictional demo company:
 
 - [Board summary (PDF, one page)](docs/sample/board_summary.pdf)
 - [Dashboard (HTML)](docs/sample/dashboard.html). GitHub shows this file as code, so download it and open it in a web browser. It works offline.
+- [Licence actions (CSV)](docs/sample/licence_actions.csv), with staff names replaced by pseudonyms.
 
 Everything runs on your own computer. No data is sent anywhere, and no AI is used to read the client's data.
 
@@ -30,12 +37,15 @@ The demo uses a **fictional company with synthetic data**: Ashby Garden Supplies
 
 Running it on the demo gives this:
 
-**Headline: NZ$3,992 a month (NZ$47,899 a year) goes on seats nobody uses or that duplicate another tool the same person uses more.**
+There are two headline numbers, both for November 2026:
+
+- **Seat spend that could be recovered: NZ$3,992 a month** (NZ$47,899 a year). Seats nobody uses, or that duplicate another tool the same person uses more.
+- **Usage spend that needs a value check: NZ$13,051 a month.** Token spend by the top 5 people (NZ$9,923) plus spend with no named owner (NZ$3,128). This is not waste, but nobody has checked what it buys.
 
 | Finding | What the data shows |
 |---|---|
-| 1. Idle Copilot seats | About 40% of the 120 Microsoft 365 Copilot seats are barely used (38% to 43% each month). In November that was 50 seats, costing NZ$2,550. |
-| 2. Spend is concentrated | 5 people drive 72% of named token spend: three website developers, a finance analyst and a marketer. |
+| 1. Idle Copilot seats | About 40% of the 120 Microsoft 365 Copilot seats are barely used (38% to 43% each month). In November that was 50 seats, costing NZ$2,550. The worst team is warehouse and dispatch, where 8 of 10 seats were barely used. |
+| 2. Spend is concentrated | 5 people drive 72% of named token spend: 3 in the website and app team, 1 in finance and HR, 1 in marketing. |
 | 3. Overlapping tools | All 12 people in the website and app team hold four coding assistants that do the same job (GitHub Copilot, Cursor, Kiro and Codex). The extra seats cost NZ$1,442 a month. |
 | 4. Unowned spike | The customer service chatbot's API bill jumped 229% in October, from NZ$2,686 to NZ$8,840, and nobody is named as its owner. |
 
@@ -43,14 +53,16 @@ And the calls:
 
 | Call | Tool | Why |
 |---|---|---|
-| STOP | Kiro | 83% of its seats sat idle across the period. |
+| STOP | Kiro | None of its 12 users rely on it most, and 7 of its 12 seats were idle in November. |
 | STOP | GitHub Copilot | None of its 12 users rely on it most; they all use another coding assistant more, mostly Cursor. |
 | FIX | Microsoft 365 Copilot | 50 of 120 seats were idle in November; take back the seats that are not used. |
-| FIX | Codex | Only 2 of its 12 users rely on it; keep their seats and cancel the other 10. |
+| FIX | Codex | Only 2 of its 12 users rely on it; keep their seats and cancel the other 10. About NZ$4,200 a month of usage comes from those 2 people, so check what it produces. |
 | FIX | OpenAI API | The chatbot jumped 229% in October and nobody owns it; name an owner and set a spending alert. |
 | KEEP | Cursor | It is the main coding assistant for 10 of its 12 users; make it the standard. |
-| KEEP | Anthropic API | Spend has named owners and is steady. |
+| KEEP | Anthropic API | Spend has named owners. About NZ$3,800 a month of usage comes from 2 people, so check what it produces. |
 | KEEP | Rovo | Seats are well used. |
+
+The board summary ends with a "Next steps" table: one line per call, a suggested owner role, and a blank target date for the board to fill in.
 
 The exchange rate in the demo is **NZ$1.70 per US$1. It is illustrative, set in the config file, and not a market rate.** Both outputs say so. To use a published rate, put the rate, its source and its date in the settings file, and the outputs will cite them.
 
@@ -70,7 +82,7 @@ brew install python@3.13
 .venv/bin/python run.py demo
 ```
 
-This writes the demo exports to `output/demo/exports/`, then writes `output/demo/dashboard.html` and `output/demo/board_summary.pdf`. It also prints a short summary.
+This writes the demo exports to `output/demo/exports/`, then writes `dashboard.html`, `board_summary.pdf` and `licence_actions.csv` to `output/demo/`. It also prints a short summary.
 
 ### On a client's real exports
 
@@ -82,9 +94,22 @@ This writes the demo exports to `output/demo/exports/`, then writes `output/demo
 .venv/bin/python run.py analyse --exports path/to/exports --settings path/to/settings.yaml --out path/to/output
 ```
 
-### Hiding staff names
+### Who sees names
 
-Add `--pseudonymise` to either command. Every person becomes "Staff 001", "Staff 002" and so on, in both outputs. The numbers come from a scrambled order, not the alphabet, so a pseudonym does not hint at who it is. API key names that could identify someone (like "Finance forecasting script") are replaced too. Teams and shared services, such as the chatbot, keep their names. The findings and calls are the same with or without pseudonyms.
+By default the dashboard and the board summary show teams only. People appear as counts, or as a rank and a team ("1. Website and app"). Personal API key names that could identify someone (like "Finance forecasting script") are shown as the tool and team instead. Shared services, such as the chatbot, keep their names.
+
+`licence_actions.csv` is the one output that names people. It is meant for the licence admin. It has one row per person, tool and action for the latest month:
+
+| Action | When |
+|---|---|
+| Cancel seat | The tool's call is STOP, or the seat duplicates a tool the person uses more. |
+| Take back seat | The seat was idle. |
+| Check value of usage | The person is one of the few behind most of a tool's usage, or one of the top 5 token spenders. |
+| Keep seat | A trimmed tool's seat that the person relies on. |
+
+The seat costs on the "Cancel seat" and "Take back seat" rows add up to the seat headline. The first lines of the file start with `#` and say what it is; most spreadsheet and CSV tools can skip them.
+
+Add `--pseudonymise` to either command to replace names in the licence actions file too. Every person becomes "Staff 001", "Staff 002" and so on, and the email column is left empty. The numbers come from a scrambled order, not the alphabet, so a pseudonym does not hint at who it is. The findings and calls are the same with or without pseudonyms.
 
 ### Tests
 
@@ -92,7 +117,7 @@ Add `--pseudonymise` to either command. Every person becomes "Staff 001", "Staff
 .venv/bin/python -m pytest
 ```
 
-The tests check each calculation against small hand-built examples with known answers, check each export reader, and check that the demo data contains the four findings above. They also check that no staff name leaks into a pseudonymised output, and that the demo label and exchange rate label are on both outputs.
+The tests check each calculation against small hand-built examples with known answers, check each export reader, and check that the demo data contains the four findings above. They also check that no staff name reaches the dashboard or the PDF, that the licence actions add up to the seat headline, that pseudonyms hide every name and email, and that the demo label and exchange rate label are on both outputs.
 
 ## What it reads
 
@@ -162,12 +187,15 @@ These were checked against each vendor's official documentation on 2 December 20
 - **Concentration.** The share of token spend (pay-per-use charges, not seats) that comes from the top 5 people. Shared services like the chatbot are kept out of this figure and shown separately, so they do not hide what people are doing.
 - **Overlap.** For each group of tools that do the same job (set in the settings file), anyone holding two or more. Each person's main tool is the one they used on the most days. Their other seats in that group are counted as duplicates.
 - **Spikes.** A month-on-month rise in usage spend of more than 50% and more than US$250 (both set in the settings file). A spike is flagged when nobody is named as the owner.
-- **Headline number.** Seats in the latest month that were idle or duplicates, counting each seat once.
-- **Keep, fix or stop**, checked in this order:
-  - STOP when most of a tool's seats were idle across the period (60% or more).
+- **Seat spend that could be recovered.** Seats in the latest month that were idle or duplicates, counting each seat once.
+- **Usage spend that needs a value check.** In the latest month: token spend by the top 5 people (the same 5 as in the concentration figure), plus usage spend with no named owner. The two parts never overlap, because a person's own spend is always owned by them.
+- **Keep, fix or stop.** Every call uses the latest month, the same month as the idle tables. Checked in this order:
+  - STOP when 60% or more of a tool's seats were idle.
   - Among tools that do the same job: KEEP the one that is the main tool for the most people. STOP one that is nobody's main tool. FIX one that only some people rely on, by keeping their seats and cancelling the rest.
   - FIX when 20% or more of a tool's seats were idle.
   - For API tools: FIX when there is an unowned spike, or when 10% or more of the spend has no owner. Otherwise KEEP.
+  - Value check, added to any call: when usage is at least half of a tool's monthly cost, and 3 or fewer people make up 75% or more of that usage, the reason says how much usage comes from those people and asks for a check of what it produces.
+  - Each call comes with a next step and a suggested owner role, for the board summary.
   - All thresholds can be changed in the settings file.
 
 ## Project layout
@@ -179,8 +207,9 @@ spendlens/common.py          the common row format
 spendlens/analysis.py        spend breakdowns, idle seats, concentration, overlap, spikes
 spendlens/verdicts.py        keep, fix or stop rules
 spendlens/pseudonyms.py      name replacement
-spendlens/dashboard.py       dashboard.html
-spendlens/board_pdf.py       board_summary.pdf
+spendlens/dashboard.py       dashboard.html (teams only)
+spendlens/board_pdf.py       board_summary.pdf (teams only)
+spendlens/licence_actions.py licence_actions.csv (named, for the licence admin)
 demo/generate.py             the seeded synthetic data
 demo/config/                 settings and mappers for the demo
 config/client-template/      settings and mappers to copy for a client

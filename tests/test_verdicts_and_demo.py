@@ -104,3 +104,83 @@ def test_demo_is_the_same_every_run(tmp_path):
     a, b = generate(tmp_path / "a"), generate(tmp_path / "b")
     for f in sorted(p.relative_to(a) for p in a.rglob("*") if p.is_file()):
         assert (a / f).read_bytes() == (b / f).read_bytes(), f
+
+
+# ---------- latest-month basis ----------
+
+def test_idle_rules_use_the_latest_month_not_the_period():
+    recs = []
+    for p in "abcd":   # idle in May, busy in June (the latest month)
+        recs += seat_days(p, "Kiro", "2026-05", 0) + seat_days(p, "Kiro", "2026-06", 12)
+    assert verdicts(recs)["Kiro"].call == "KEEP"
+    recs = []
+    for p in "abc":    # busy in May, idle in June
+        recs += seat_days(p, "Kiro", "2026-05", 12) + seat_days(p, "Kiro", "2026-06", 1)
+    v = verdicts(recs)["Kiro"]
+    assert v.call == "STOP" and "3 of its 3 seats" in v.reason and "June" in v.reason
+
+
+# ---------- value check ----------
+
+def usage_tool(spend_by_person, tool="Codex", seats="abcdefghij"):
+    recs = []
+    for p in seats:
+        recs += seat_days(p, tool, "2026-06", 10, price=30.0)
+    for p, usd in spend_by_person.items():
+        recs.append({"person": p, "tool": tool, "date": "2026-06-15", "usage_cost_usd": usd, "active": True})
+    return recs
+
+
+def test_value_check_when_a_few_people_drive_most_usage():
+    v = verdicts(usage_tool({"a": 1500.0, "b": 1100.0, "c": 20.0}))["Codex"]
+    assert v.value_check is not None and sorted(v.value_check.people) == ["a", "b"]
+    assert "About NZ$4,400 a month of usage comes from 2 people, so check what it produces." in v.reason
+    assert v.value_check.usage_usd == pytest.approx(2600.0)
+
+
+def test_no_value_check_when_usage_is_spread_or_small():
+    spread = {p: 100.0 for p in "abcdefghij"}            # usage 1000 > seats 300, but 10 people share it
+    assert verdicts(usage_tool(spread))["Codex"].value_check is None
+    small = {"a": 100.0}                                  # one person, but usage is under half the cost
+    assert verdicts(usage_tool(small))["Codex"].value_check is None
+
+
+def test_value_check_on_an_api_tool_ignores_shared_services():
+    recs = [{"person": "Bot", "is_service": True, "tool": "API", "source": "Bot", "date": "2026-06-10",
+             "usage_cost_usd": 900.0, "owner": "x@y"},
+            {"person": "a", "tool": "API", "date": "2026-06-10", "usage_cost_usd": 100.0}]
+    assert verdicts(recs)["API"].value_check is None     # the one person is only 10% of usage
+
+
+def test_every_verdict_has_a_next_step_and_owner_role(demo):
+    for v in demo.verdicts:
+        assert v.next_step and v.owner_role, v.tool
+
+
+# ---------- the demo after review ----------
+
+def test_demo_value_check_headline_is_top_people_plus_unowned(demo):
+    vc = demo.value_check
+    rows = demo.rows[demo.rows["month"] == demo.month]
+    top = rows[rows["person_id"].isin(demo.concentration.top["person_id"])]["usage_cost_usd"].sum()
+    unowned = rows[rows["owner"].isna() & (rows["usage_cost_usd"] > 0)]["usage_cost_usd"].sum()
+    assert vc["top_people_usd"] == pytest.approx(top) and vc["unowned_usd"] == pytest.approx(unowned)
+    assert vc["total_usd"] == pytest.approx(top + unowned) and unowned > 0
+
+
+def test_demo_codex_keeps_trim_and_adds_value_check(demo):
+    v = {x.tool: x for x in demo.verdicts}["Codex"]
+    assert v.call == "FIX" and "cancel the other 10" in v.reason
+    assert "comes from those 2 people, so check what it produces" in v.reason
+
+
+def test_demo_kiro_call_matches_the_idle_table(demo):
+    idle = demo.idle[(demo.idle["tool"] == "Kiro") & (demo.idle["month"] == demo.month)].iloc[0]
+    v = {x.tool: x for x in demo.verdicts}["Kiro"]
+    assert f"{int(idle['idle_seats'])} of its {int(idle['seats'])} seats were idle in November" in v.reason
+
+
+def test_demo_warehouse_copilot_seats_mostly_idle(demo):
+    teams = demo.idle_teams().set_index("team")
+    assert int(teams.loc["Warehouse and dispatch", "idle_seats"]) == 8
+    assert int(teams.loc["Warehouse and dispatch", "seats"]) == 10

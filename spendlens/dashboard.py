@@ -13,6 +13,7 @@ from pathlib import Path
 import pandas as pd
 
 from spendlens.results import Results
+from spendlens.verdicts import DEFAULTS as VERDICT_DEFAULTS
 
 DEMO_MARK = "Fictional demo company, synthetic data"
 
@@ -35,7 +36,8 @@ header h1{font-size:26px;margin:8px 0 4px}
 h2{font-size:19px;margin:0 0 4px}
 h3{font-size:15px;margin:16px 0 6px}
 .lede{color:var(--text-secondary);margin:0 0 14px;font-size:14px}
-.hero-num{font-size:56px;font-weight:650;line-height:1.05;margin:6px 0}
+.heroes{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media (max-width:820px){.heroes{grid-template-columns:1fr}}
+.hero-num{font-size:48px;font-weight:650;line-height:1.05;margin:6px 0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
 .tile{border:1px solid var(--border);border-radius:8px;padding:12px 14px}
 .tile .label{color:var(--text-secondary);font-size:13px}
@@ -250,38 +252,67 @@ def mon(p: pd.Period) -> str:
 
 
 # ---------------- sections ----------------
+# Privacy: nothing below prints a person's name or email. People appear as teams, counts or
+# ranks. Named people go only to licence_actions.csv.
+
+def headlines(r: Results) -> dict[str, str]:
+    """The two headline numbers and their explanations, shared with the PDF."""
+    fx = r.fx
+    rec = r.recoverable_monthly_usd
+    vc = r.value_check
+    n = len(r.concentration.top)
+    return {
+        "seat_label": "Seat spend that could be recovered",
+        "seat_value": f"{nzd(rec, fx)} a month",
+        "seat_note": (f"Seats nobody uses or that duplicate another tool the same person uses more. "
+                      f"{nzd(rec * 12, fx)} a year ({usd(rec)} a month as billed)."),
+        "usage_label": "Usage spend that needs a value check",
+        "usage_value": f"{nzd(vc['total_usd'], fx)} a month",
+        "usage_note": (f"Token spend by the top {n} people ({nzd(vc['top_people_usd'], fx)}) plus spend with no "
+                       f"named owner ({nzd(vc['unowned_usd'], fx)}). Not waste, but nobody has checked what it buys."),
+        "basis": f"Both based on {mon(r.month)}.",
+    }
+
 
 def findings(r: Results) -> dict[str, str]:
-    """One plain sentence per finding, shared with the PDF."""
+    """One plain sentence per finding, shared with the PDF. Team level only."""
     fx = r.fx
     cop = r.copilot_idle
     last = cop[cop["month"] == r.month]
     c = r.concentration
     ov = r.overlap
     out = {}
-    if len(cop):
+    if len(last):
         lc = last.iloc[0]
+        teams = r.idle_teams()
+        worst = teams[teams["seats"] >= 5].head(1)
+        worst_txt = ""
+        if len(worst):
+            w = worst.iloc[0]
+            worst_txt = (f" The worst team is {w['team']}: {int(w['idle_seats'])} of its {int(w['seats'])} "
+                         f"Copilot seats were barely used.")
         out["idle"] = (f"{lc['idle_share']:.0%} of Microsoft 365 Copilot seats were barely used in {mon(r.month)} "
                        f"({int(lc['idle_seats'])} of {int(lc['seats'])} seats had fewer than "
-                       f"{r.settings.min_active_days} active days), costing {nzd(lc['idle_cost_usd'], fx)} a month.")
-    out["concentration"] = (f"{len(c.top)} people drive {c.top_share:.0%} of named token spend "
+                       f"{r.settings.min_active_days} active days), costing {nzd(lc['idle_cost_usd'], fx)} a month."
+                       f"{worst_txt}")
+    teams = c.top["team"].value_counts()
+    team_txt = ", ".join(f"{n} in {t}" for t, n in teams.items())
+    out["concentration"] = (f"{len(c.top)} people ({team_txt}) drive {c.top_share:.0%} of named token spend "
                             f"({nzd(c.top['usage_cost_usd'].sum(), fx)} of {nzd(c.named_total_usd, fx)} over the period).")
     if len(ov):
-        for group, g in ov.groupby("group"):
-            tools = sorted(g["tool"].unique())
-            people = g["person_id"].nunique()
-            teams = g["team"].value_counts()
-            team = teams.index[0]
-            dup = g.loc[g["is_duplicate"], "seat_cost_usd"].sum()
-            out["overlap"] = (f"{people} people, mostly in {team}, pay for up to {g.groupby('person_id').size().max()} "
-                              f"{group} that do the same job ({', '.join(tools)}). "
-                              f"The extra seats cost {nzd(dup, fx)} a month.")
-            break
+        group, g = next(iter(ov.groupby("group")))
+        tools = sorted(g["tool"].unique())
+        team = g["team"].value_counts().index[0]
+        dup = g.loc[g["is_duplicate"], "seat_cost_usd"].sum()
+        out["overlap"] = (f"{g['person_id'].nunique()} people, mostly in {team}, pay for up to "
+                          f"{g.groupby('person_id').size().max()} {group} that do the same job ({', '.join(tools)}). "
+                          f"The extra seats cost {nzd(dup, fx)} a month.")
     flagged = r.spikes[r.spikes["flagged"]]
     if len(flagged):
         s = flagged.sort_values("increase_pct", ascending=False).iloc[0]
-        out["spike"] = (f"{s['source']} ({s['tool']}) jumped {s['increase_pct']:.0f}% in {mon(s['month'])}, from "
-                        f"{nzd(s['previous_usd'], fx)} to {nzd(s['spend_usd'], fx)}, and nobody is named as its owner.")
+        out["spike"] = (f"{r.team_label(s['source'])} ({s['tool']}) jumped {s['increase_pct']:.0f}% in "
+                        f"{mon(s['month'])}, from {nzd(s['previous_usd'], fx)} to {nzd(s['spend_usd'], fx)}, and "
+                        f"nobody is named as its owner.")
     else:
         out["spike"] = "No cost spike without an owner was found."
     return out
@@ -290,26 +321,23 @@ def findings(r: Results) -> dict[str, str]:
 def render(r: Results, out_path: Path, pseudonymised: bool) -> Path:
     s = r.settings
     fx = r.fx
-    ms = [m for m in sorted(r.rows["month"].unique())]
+    ms = sorted(r.rows["month"].unique())
     mlabels = [m.strftime("%b") for m in ms]
     f = findings(r)
-    rec = r.recoverable_monthly_usd
+    hl = headlines(r)
     demo = s.is_demo
     parts = []
 
-    # Header and headline
     period = f"{r.rows['date'].min():%-d %B %Y} to {r.rows['date'].max():%-d %B %Y}"
-    names_note = " Staff names are replaced with pseudonyms." if pseudonymised else ""
     parts.append(f"""<header><h1>AI spend review: {esc(s.company)}</h1>
-<p class="sub">{esc(period)}. {esc(s.rate_label)}{esc(names_note)}</p></header>""")
+<p class="sub">{esc(period)}. {esc(s.rate_label)} Teams only: named people are in licence_actions.csv, for the
+licence admin.</p></header>""")
 
     cop = r.copilot_idle
     last_cop = cop[cop["month"] == r.month]
     c = r.concentration
     flagged = r.spikes[r.spikes["flagged"]]
-    tiles = [
-        ("Total AI spend", nzd(r.total_usd, fx), f"{usd(r.total_usd)} over {len(ms)} months"),
-    ]
+    tiles = [("Total AI spend", nzd(r.total_usd, fx), f"{usd(r.total_usd)} over {len(ms)} months")]
     if len(last_cop):
         lc = last_cop.iloc[0]
         tiles.append(("Copilot seats barely used", f"{int(lc['idle_seats'])} of {int(lc['seats'])}",
@@ -318,19 +346,22 @@ def render(r: Results, out_path: Path, pseudonymised: bool) -> Path:
                   f"of {nzd(c.named_total_usd, fx)} named spend"))
     if len(flagged):
         sp = flagged.sort_values("increase_pct", ascending=False).iloc[0]
-        tiles.append(("Unowned cost spike", f"+{sp['increase_pct']:.0f}%", f"{sp['source']}, {mon(sp['month'])}"))
+        tiles.append(("Unowned cost spike", f"+{sp['increase_pct']:.0f}%",
+                      f"{r.team_label(sp['source'])}, {mon(sp['month'])}"))
     tile_html = "".join(f'<div class="tile"><div class="label">{esc(a)}</div><div class="value">{esc(b)}</div>'
                         f'<div class="note">{esc(n)}</div></div>' for a, b, n in tiles)
-    parts.append(f"""<section class="card"><div class="label sub">Seat spend that could be recovered</div>
-<div class="hero-num">{nzd(rec, fx)} a month</div>
-<p class="lede">goes on seats nobody uses or that duplicate another tool the same person uses more.
-That is {nzd(rec * 12, fx)} a year ({usd(rec)} a month as billed), based on {mon(r.month)}.</p>
+    parts.append(f"""<section class="card"><div class="heroes">
+<div><div class="sub">{esc(hl['seat_label'])}</div><div class="hero-num">{esc(hl['seat_value'])}</div>
+<p class="lede">{esc(hl['seat_note'])}</p></div>
+<div><div class="sub">{esc(hl['usage_label'])}</div><div class="hero-num">{esc(hl['usage_value'])}</div>
+<p class="lede">{esc(hl['usage_note'])}</p></div></div>
+<p class="lede">{esc(hl['basis'])}</p>
 <div class="tiles">{tile_html}</div></section>""")
 
-    # Keep, fix or stop
     vrows = [[call_badge(v.call), v.tool, nzd(v.monthly_cost_usd, fx), v.reason] for v in r.verdicts]
     parts.append(f"""<section class="card"><h2>Keep, fix or stop</h2>
-<p class="lede">One call per tool, with the reason. Monthly cost is {mon(r.month)}. The rules are listed at the end.</p>
+<p class="lede">One call per tool, with the reason. Every call and its cost is based on {mon(r.month)}. The rules are
+listed at the end.</p>
 {table(["Call", "Tool", "Cost a month", "Why"], vrows, num_cols={2}, raw_cols={0})}</section>""")
 
     # Where the money goes
@@ -359,7 +390,7 @@ that runs them.</p>
       zip(bteam["team"], bteam["seat_cost_usd"], bteam["usage_cost_usd"])], num_cols={1, 2, 3, 4}))}
 </section>""")
 
-    # Finding 1: idle seats
+    # Finding 1: idle seats, by team
     if len(cop):
         used = [(n - i) for n, i in zip(cop["seats"], cop["idle_seats"])]
         idle_chart = columns(mlabels, [("Used", used, "--series-1"), ("Barely used", list(cop["idle_seats"]), "--series-2")],
@@ -368,127 +399,106 @@ that runs them.</p>
         idle_tbl = table(["Month", "Seats", "Barely used", "Share", "Cost of idle seats NZD", "USD"],
                          [[mon(x.month), x.seats, x.idle_seats, f"{x.idle_share:.0%}", nzd(x.idle_cost_usd, fx),
                            usd(x.idle_cost_usd)] for x in cop.itertuples()], num_cols={1, 2, 3, 4, 5})
-        sm = r.seat_months
-        idle_people = sm[(sm["month"] == r.month) & sm["idle"] & (sm["tool"] == "Microsoft 365 Copilot")]
-        idle_people = idle_people.sort_values(["team", "person"])
-        by_team = idle_people.groupby("team").size().sort_values(ascending=False)
-        team_line = ", ".join(f"{t} {n}" for t, n in by_team.items())
+        teams = r.idle_teams()
+        team_tbl = table(["Team", "Copilot seats", "Barely used", "Share", "Cost of idle seats NZD"],
+                         [[x.team, x.seats, x.idle_seats, f"{x.idle_share:.0%}", nzd(x.idle_cost_usd, fx)]
+                          for x in teams.itertuples()], num_cols={1, 2, 3, 4})
         parts.append(f"""<section class="card"><h2>1. Copilot seats that sit idle</h2>
-<p class="lede">{esc(f['idle'])} A seat is barely used when it has fewer than {s.min_active_days} active days in a month.
-By team in {mon(r.month)}: {esc(team_line)}.</p>
+<p class="lede">{esc(f['idle'])} A seat is barely used when it has fewer than {s.min_active_days} active days in a month.</p>
 <div class="legend"><span><i style="background:var(--series-1)"></i>Used</span>
 <span><i style="background:var(--series-2)"></i>Barely used</span></div>
 {idle_chart}{idle_tbl}
-{details(f"Table: barely used Copilot seats in {mon(r.month)} ({len(idle_people)})",
-         table(["Person", "Team", "Active days"], [[x.person, x.team, int(x.active_days)] for x in idle_people.itertuples()],
-               num_cols={2}))}
+<h3>By team, {mon(r.month)}</h3>{team_tbl}
 </section>""")
 
-    # Other idle seats by tool
     oth = r.idle[(r.idle["tool"] != "Microsoft 365 Copilot") & (r.idle["month"] == r.month)]
     if len(oth):
         parts.append(f"""<section class="card"><h2>Idle seats in other tools</h2>
-<p class="lede">{mon(r.month)}. Same rule: fewer than {s.min_active_days} active days.</p>
+<p class="lede">{mon(r.month)}, the same month the calls use. Same rule: fewer than {s.min_active_days} active days.</p>
 {table(["Tool", "Seats", "Barely used", "Share", "Cost of idle seats NZD"],
        [[x.tool, x.seats, x.idle_seats, f"{x.idle_share:.0%}", nzd(x.idle_cost_usd, fx)] for x in
         oth.sort_values("idle_share", ascending=False).itertuples()], num_cols={1, 2, 3, 4})}</section>""")
 
-    # Finding 2: concentration
+    # Finding 2: concentration, by rank and team
     per = (r.rows[(r.rows["usage_cost_usd"] > 0) & ~r.rows["is_service"]]
-           .groupby(["person", "team"], as_index=False)["usage_cost_usd"].sum()
-           .sort_values("usage_cost_usd", ascending=False).reset_index(drop=True))
+           .groupby(["person_id", "team"], as_index=False)["usage_cost_usd"].sum()
+           .sort_values(["usage_cost_usd", "person_id"], ascending=[False, True]).reset_index(drop=True))
     top_n = len(c.top)
-    bars = [(f"{p}", v * fx, "--series-1" if i < top_n else "--muted", f"NZ${v * fx:,.0f}")
-            for i, (p, v) in enumerate(zip(per["person"].head(12), per["usage_cost_usd"].head(12)))]
-    conc_rows = [[i + 1, x.person, x.team, nzd(x.usage_cost_usd, fx), usd(x.usage_cost_usd),
-                  f"{x.usage_cost_usd / c.named_total_usd:.1%}"] for i, x in enumerate(per.itertuples())]
+    bars = [(f"{i + 1}. {t}", v * fx, "--series-1" if i < top_n else "--muted", f"NZ${v * fx:,.0f}")
+            for i, (t, v) in enumerate(zip(per["team"].head(12), per["usage_cost_usd"].head(12)))]
+    by_team_tok = (per.groupby("team").agg(people=("person_id", "count"), usd=("usage_cost_usd", "sum"))
+                   .sort_values("usd", ascending=False))
+    top_by_team = per.head(top_n)["team"].value_counts()
+    tok_rows = [[t, int(x.people), int(top_by_team.get(t, 0)), nzd(x.usd, fx), usd(x.usd),
+                 f"{x.usd / c.named_total_usd:.0%}"] for t, x in by_team_tok.iterrows()]
     parts.append(f"""<section class="card"><h2>2. A few people drive most token spend</h2>
 <p class="lede">{esc(f['concentration'])} Token spend is pay-per-use charges from APIs and usage-billed tools.
-Shared services are kept out of this figure: they spent {nzd(c.service_total_usd, fx)} over the period.</p>
+Shared services are kept out of this figure: they spent {nzd(c.service_total_usd, fx)} over the period. People are
+shown by rank and team.</p>
 <div class="legend"><span><i style="background:var(--series-1)"></i>Top {top_n}</span>
 <span><i style="background:var(--muted)"></i>Everyone else</span></div>
-{hbars(bars, width=760, label_w=190, title="Token spend by person, top 12, NZD")}
-{details(f"Table: token spend by person ({len(per)})", table(["Rank", "Person", "Team", "NZD", "USD", "Share"],
-                                                               conc_rows, num_cols={0, 3, 4, 5}))}
+{hbars(bars, width=760, label_w=210, title="Token spend by person, ranked, top 12, NZD")}
+<h3>By team</h3>
+{table(["Team", "People with token spend", f"In the top {top_n}", "NZD", "USD", "Share"], tok_rows, num_cols={1, 2, 3, 4, 5})}
 </section>""")
 
-    # Finding 3: overlap
+    # Finding 3: overlap, by tool
     ov = r.overlap
     if len(ov):
-        tools = sorted(ov["tool"].unique())
-        mat = []
-        for pid, g in ov.groupby("person_id"):
-            g = g.set_index("tool")
-            cells = []
-            for t in tools:
-                if t not in g.index:
-                    cells.append("")
-                    continue
-                days = int(g.loc[t, "active_days"])
-                word = "day" if days == 1 else "days"
-                cells.append(f'<span class="main-tool">{days} {word}, main</span>' if not g.loc[t, "is_duplicate"]
-                             else f"{days} {word}")
-            mat.append([esc(g["person"].iloc[0]), esc(g["team"].iloc[0])] + cells)
-        mat.sort(key=lambda x: x[0])
-        dup_cost = ov.loc[ov["is_duplicate"]].groupby("tool")["seat_cost_usd"].sum()
+        rows3 = []
+        for t in sorted(ov["tool"].unique()):
+            g = ov[ov["tool"] == t]
+            rows3.append([t, len(g), int((~g["is_duplicate"]).sum()), int(g["is_duplicate"].sum()),
+                          f"{g['active_days'].mean():.1f}", nzd(g.loc[g["is_duplicate"], "seat_cost_usd"].sum(), fx)])
+        held = ov.groupby("person_id")["tool"].count().value_counts().sort_index(ascending=False)
+        held_txt = "; ".join(f"{n} {'person holds' if n == 1 else 'people hold'} {k} of these tools" for k, n in held.items())
         parts.append(f"""<section class="card"><h2>3. Overlapping tools that do the same job</h2>
 <p class="lede">{esc(f['overlap'])} Each person's main tool is the one they used on the most days over the period.
-Active days are for {mon(r.month)}.</p>
-{table(["Person", "Team"] + tools, mat, num_cols=set(range(2, 2 + len(tools))), raw_cols=set(range(0, 2 + len(tools))))}
-<h3>Cost of the extra seats in {mon(r.month)}</h3>
-{table(["Tool", "Extra seats", "NZD a month"], [[t, int(ov[(ov['tool'] == t) & ov['is_duplicate']].shape[0]),
-                                                nzd(dup_cost.get(t, 0), fx)] for t in tools], num_cols={1, 2})}
+{esc(held_txt)}.</p>
+{table(["Tool", "Seats held by people with overlap", "Main tool for", "Extra seats",
+        f"Average active days, {mon(r.month)}", "Extra seats NZD a month"], rows3, num_cols={1, 2, 3, 4, 5})}
 </section>""")
 
     # Finding 4: spikes
-    m = r.spikes
     spike_html = ""
     if len(flagged):
         sp = flagged.sort_values("increase_pct", ascending=False).iloc[0]
         src = r.rows[(r.rows["source"] == sp["source"])].groupby("month")["usage_cost_usd"].sum().reindex(ms, fill_value=0)
-        mark = ms.index(sp["month"])
-        spike_html = line(mlabels, [v * fx for v in src], lambda v: f"NZ${v:,.0f}", mark,
-                          title=f"{sp['source']} monthly spend, NZD")
-        spike_html = f"<h3>{esc(sp['source'])}: monthly spend</h3>{spike_html}"
-    spike_rows = [[x.source, x.tool, mon(x.month), nzd(x.previous_usd, fx), nzd(x.spend_usd, fx),
-                   f"+{x.increase_pct:.0f}%", r.name_of(x.owner), "Yes" if x.flagged else "No"]
-                  for x in m.itertuples()]
+        spike_html = line(mlabels, [v * fx for v in src], lambda v: f"NZ${v:,.0f}", ms.index(sp["month"]),
+                          title=f"{r.team_label(sp['source'])} monthly spend, NZD")
+        spike_html = f"<h3>{esc(r.team_label(sp['source']))}: monthly spend</h3>{spike_html}"
+    spike_rows = [[r.team_label(x.source), x.tool, mon(x.month), nzd(x.previous_usd, fx), nzd(x.spend_usd, fx),
+                   f"+{x.increase_pct:.0f}%", "No" if x.flagged else "Yes", "Yes" if x.flagged else "No"]
+                  for x in r.spikes.itertuples()]
     parts.append(f"""<section class="card"><h2>4. Cost spikes with no owner</h2>
 <p class="lede">{esc(f['spike'])} A spike is usage spend that rises more than {s.spike_threshold_pct:.0f}% on the month
 before and by more than {usd(s.spike_min_increase_usd)}. It is flagged when nobody is named as the owner.</p>
 {spike_html}
-{table(["Source", "Tool", "Month", "Month before", "Spend", "Rise", "Owner", "Flagged"], spike_rows,
+{table(["Source", "Tool", "Month", "Month before", "Spend", "Rise", "Owner named", "Flagged"], spike_rows,
        num_cols={3, 4, 5}) if spike_rows else "<p>No spikes over the threshold.</p>"}
 </section>""")
 
-    # Spend by person
-    bp = r.by_person.reset_index(drop=True)
-    parts.append(f"""<section class="card"><h2>Spend by person</h2>
-<p class="lede">Seats plus usage over the period, highest first, for everyone with a seat or usage. Shared services are
-not people and are left out.</p>
-{table(["Person", "Team", "Seats NZD", "Usage NZD", "Total NZD", "Total USD"],
-       [[x.person, x.team, nzd(x.seat_cost_usd, fx), nzd(x.usage_cost_usd, fx), nzd(x.total_cost_usd, fx),
-         usd(x.total_cost_usd)] for x in bp.head(15).itertuples()], num_cols={2, 3, 4, 5})}
-{details(f"The other {max(len(bp) - 15, 0)} of {len(bp)} people with any AI spend", table(["Person", "Team", "Seats NZD", "Usage NZD", "Total NZD", "Total USD"],
-       [[x.person, x.team, nzd(x.seat_cost_usd, fx), nzd(x.usage_cost_usd, fx), nzd(x.total_cost_usd, fx),
-         usd(x.total_cost_usd)] for x in bp.iloc[15:].itertuples()], num_cols={2, 3, 4, 5}))}
-</section>""")
-
-    # Method
-    groups = "; ".join(f"{g}: {', '.join(t)}" for g, t in s.overlap_groups.items()) or "none set"
+    t = {**VERDICT_DEFAULTS, **s.verdicts}
+    groups = "; ".join(f"{g}: {', '.join(x)}" for g, x in s.overlap_groups.items()) or "none set"
     parts.append(f"""<section class="card"><h2>How this was worked out</h2>
 <table><tbody>
 <tr><td>Idle seat</td><td>A paid seat with fewer than {s.min_active_days} active days in a calendar month.</td></tr>
-<tr><td>Recoverable seats</td><td>Seats in {mon(r.month)} that were idle, or that duplicate a tool the same person uses
-more. Each seat is counted once.</td></tr>
+<tr><td>Seat spend that could be recovered</td><td>Seats in {mon(r.month)} that were idle, or that duplicate a tool the
+same person uses more. Each seat is counted once.</td></tr>
+<tr><td>Usage spend that needs a value check</td><td>In {mon(r.month)}: token spend by the top {len(c.top)} people over
+the period, plus usage spend with no named owner.</td></tr>
 <tr><td>Token spend</td><td>Pay-per-use charges (API usage and usage-billed tools), not seat licences.</td></tr>
 <tr><td>Tools that do the same job</td><td>{esc(groups)}.</td></tr>
 <tr><td>Spike</td><td>Usage spend up more than {s.spike_threshold_pct:.0f}% and more than
 {usd(s.spike_min_increase_usd)} on the month before.</td></tr>
-<tr><td>Keep, fix or stop</td><td>Stop: most seats idle, or no one relies on it most among tools that do the same job.
-Fix: some idle seats, only some users rely on it, or spend with no owner. Keep: none of these.</td></tr>
+<tr><td>Keep, fix or stop</td><td>Based on {mon(r.month)}. Stop: {t['stop_idle_share']:.0%} or more of seats idle, or no
+one relies on it most among tools that do the same job. Fix: {t['fix_idle_share']:.0%} or more of seats idle, only some
+users rely on it, or spend with no owner. Keep: none of these. When usage is at least {t['value_usage_share']:.0%} of a
+tool's cost and {int(t['value_max_people'])} or fewer people make up {t['value_people_share']:.0%} or more of it, the
+call also asks for a check of what that usage produces.</td></tr>
 <tr><td>Currency</td><td>Vendors bill in US dollars. {esc(s.rate_label)}</td></tr>
-<tr><td>Privacy</td><td>Worked out on this computer from export files. Nothing was sent anywhere.</td></tr>
+<tr><td>Privacy</td><td>Worked out on this computer from export files. Nothing was sent anywhere. This page shows teams
+only; named people are in licence_actions.csv{", which uses pseudonyms" if pseudonymised else ""}.</td></tr>
 </tbody></table></section>""")
 
     demo_banner = f'<div class="banner" role="note">{DEMO_MARK}</div>' if demo else ""
