@@ -8,6 +8,11 @@ A tool that reads a company's AI billing and usage exports and answers three que
 
 It produces two things: a dashboard you open in a web browser, and a one-page PDF summary for a board or leadership team.
 
+**See the sample outputs** from the fictional demo company, with staff names replaced by pseudonyms:
+
+- [Board summary (PDF, one page)](docs/sample/board_summary.pdf)
+- [Dashboard (HTML)](docs/sample/dashboard.html). GitHub shows this file as code, so download it and open it in a web browser. It works offline.
+
 Everything runs on your own computer. No data is sent anywhere, and no AI is used to read the client's data.
 
 ## Why it matters
