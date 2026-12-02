@@ -224,3 +224,7 @@ tests/                       the tests
 - The tool only knows what the exports say. A seat that a person uses through a channel the export does not record will look idle.
 - Seat prices come from the price list you give it, not from invoices. Discounts and annual deals are not seen unless you put them in the price list.
 - The keep, fix or stop calls are a starting point for a conversation, not a final decision. They do not know about contract terms, notice periods or why a team chose a tool.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

@@ -12,3 +12,6 @@ __pycache__/
 # Generated outputs and client data
 output/
 exports/
+
+# Private working notes
+BRIEF.md
