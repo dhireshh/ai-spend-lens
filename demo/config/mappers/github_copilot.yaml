@@ -1,0 +1,8 @@
+tool: GitHub Copilot
+file: generic/github_copilot_activity.csv
+seat: true
+columns:
+  person: user_email
+  date: day
+  active: is_active
+activity_columns: [suggestions_accepted]

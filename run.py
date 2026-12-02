@@ -1,0 +1,91 @@
+"""AI spend lens: one command for the demo, one for real exports.
+
+  Demo:          .venv/bin/python run.py demo [--pseudonymise]
+  Real exports:  .venv/bin/python run.py analyse --exports PATH --settings PATH/settings.yaml
+                                                 [--out PATH] [--pseudonymise]
+
+Everything runs on this machine. Nothing is sent anywhere.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from spendlens.config import load_settings  # noqa: E402
+from spendlens.load import load_all  # noqa: E402
+from spendlens.results import Results, build  # noqa: E402
+
+
+def summary(r: Results) -> str:
+    fx = r.fx
+    m = r.month.strftime("%B %Y")
+    c = r.concentration
+    cop = r.copilot_idle
+    lines = [
+        f"{r.settings.company}: {r.rows['date'].min():%d %b %Y} to {r.rows['date'].max():%d %b %Y}",
+        f"Exchange rate: NZ${fx:.2f} per US$1 (as at {r.settings.rate_date})",
+        f"Total AI spend: US${r.total_usd:,.0f} (NZ${r.total_usd * fx:,.0f})",
+        f"Recoverable seat spend in {m}: US${r.recoverable_monthly_usd:,.0f} a month "
+        f"(NZ${r.recoverable_monthly_usd * fx:,.0f}, NZ${r.recoverable_monthly_usd * fx * 12:,.0f} a year)",
+        "",
+        "Copilot idle seats by month:",
+    ]
+    for x in cop.itertuples():
+        lines.append(f"  {x.month}: {x.idle_seats} of {x.seats} idle ({x.idle_share:.0%}), "
+                     f"US${x.idle_cost_usd:,.0f}")
+    lines += ["", f"Top {len(c.top)} share of named token spend: {c.top_share:.0%} "
+              f"(of US${c.named_total_usd:,.0f}; shared services US${c.service_total_usd:,.0f} kept separate)"]
+    for x in c.top.itertuples():
+        lines.append(f"  {x.person} ({x.team}): US${x.usage_cost_usd:,.0f} ({x.share:.0%})")
+    ov = r.overlap
+    if len(ov):
+        people = ov["person_id"].nunique()
+        lines += ["", f"Overlap in {m}: {people} people hold 2+ tools from the same group; "
+                  f"{int(ov['is_duplicate'].sum())} duplicate seats cost US${ov.loc[ov['is_duplicate'], 'seat_cost_usd'].sum():,.0f}"]
+        lines.append("  Tools held per person: " + ", ".join(
+            f"{k}: {v}" for k, v in ov.groupby("person_id")["tool"].count().value_counts().sort_index().items()))
+    lines += ["", "Spikes:"]
+    for x in r.spikes.itertuples():
+        lines.append(f"  {x.source} ({x.tool}) {x.month}: US${x.previous_usd:,.0f} -> US${x.spend_usd:,.0f} "
+                     f"(+{x.increase_pct:.0f}%), owner: {x.owner or 'NONE'}{'  << FLAG' if x.flagged else ''}")
+    lines += ["", "Keep, fix or stop:"]
+    for v in r.verdicts:
+        lines.append(f"  {v.call:5} {v.tool}: {v.reason}")
+    return "\n".join(lines)
+
+
+def run(exports: Path, settings_path: Path, out: Path, pseudonymise: bool) -> Results:
+    settings = load_settings(settings_path)
+    rows, _ = load_all(settings, exports)
+    results = build(rows, settings)
+    print(summary(results))
+    return results
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description="AI spend lens")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    d = sub.add_parser("demo", help="generate the Ashby Garden Supplies demo data and analyse it")
+    d.add_argument("--pseudonymise", action="store_true", help="replace staff names with pseudonyms")
+    a = sub.add_parser("analyse", help="analyse real exports")
+    a.add_argument("--exports", required=True, type=Path, help="folder holding the exports")
+    a.add_argument("--settings", required=True, type=Path, help="settings.yaml for this client")
+    a.add_argument("--out", type=Path, default=HERE / "output", help="where to write the outputs")
+    a.add_argument("--pseudonymise", action="store_true", help="replace staff names with pseudonyms")
+    args = p.parse_args(argv)
+
+    if args.cmd == "demo":
+        from demo.generate import generate
+        exports = generate(HERE / "output" / "demo" / "exports")
+        run(exports, HERE / "demo" / "config" / "settings.yaml", HERE / "output" / "demo", args.pseudonymise)
+    else:
+        run(args.exports, args.settings, args.out, args.pseudonymise)
+
+
+if __name__ == "__main__":
+    main()

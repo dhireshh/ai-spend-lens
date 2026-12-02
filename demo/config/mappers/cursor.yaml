@@ -1,0 +1,11 @@
+tool: Cursor
+file: generic/cursor_usage.csv
+seat: true
+date_format: "%d/%m/%Y"
+columns:
+  person: Email
+  date: Date
+  active: Is Active
+  tokens_in: Input Tokens
+  tokens_out: Output Tokens
+  usage_cost: Usage Cost (USD)

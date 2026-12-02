@@ -1,0 +1,7 @@
+tool: Rovo
+file: generic/rovo_activity.csv
+seat: true
+columns:
+  person: User email
+  date: Date
+activity_columns: [Actions]

@@ -1,0 +1,14 @@
+# Secrets
+.env
+
+# Virtual environment
+.venv/
+
+# Python cruft
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Generated outputs and client data
+output/
+exports/
