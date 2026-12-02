@@ -26,11 +26,23 @@ class Settings:
     inputs: dict[str, Any]
     api_keys: list[dict[str, Any]]
     verdicts: dict[str, float] = field(default_factory=dict)
+    is_demo: bool = False
+    rate_source: str = ""        # blank means the rate is illustrative
+    rate_source_date: str = ""
     mappers: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def folder(self) -> Path:
         return self.path.parent
+
+    @property
+    def rate_label(self) -> str:
+        rate = f"NZ${self.usd_to_nzd:.2f} per US$1"
+        if self.rate_source:
+            when = f", {self.rate_source_date}" if self.rate_source_date else ""
+            return f"Exchange rate {rate}. Source: {self.rate_source}{when}."
+        return (f"Exchange rate {rate} is illustrative, set in config (dated {self.rate_date}). "
+                f"It is not a market rate.")
 
 
 def _as_date(value: Any) -> date:
@@ -71,4 +83,7 @@ def load_settings(path: str | Path) -> Settings:
         api_keys=list(raw.get("api_keys") or []),
         verdicts={k: float(v) for k, v in (raw.get("verdicts") or {}).items()},
         mappers=mappers,
+        is_demo=bool(raw.get("demo", False)),
+        rate_source=str(currency.get("rate_source") or ""),
+        rate_source_date=str(currency.get("rate_source_date") or ""),
     )

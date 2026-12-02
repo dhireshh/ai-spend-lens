@@ -27,8 +27,8 @@ def summary(r: Results) -> str:
     c = r.concentration
     cop = r.copilot_idle
     lines = [
-        f"{r.settings.company}: {r.rows['date'].min():%d %b %Y} to {r.rows['date'].max():%d %b %Y}",
-        f"Exchange rate: NZ${fx:.2f} per US$1 (as at {r.settings.rate_date})",
+        f"{r.settings.company}{' (fictional demo company, synthetic data)' if r.settings.is_demo else ''}: {r.rows['date'].min():%d %b %Y} to {r.rows['date'].max():%d %b %Y}",
+        r.settings.rate_label,
         f"Total AI spend: US${r.total_usd:,.0f} (NZ${r.total_usd * fx:,.0f})",
         f"Recoverable seat spend in {m}: US${r.recoverable_monthly_usd:,.0f} a month "
         f"(NZ${r.recoverable_monthly_usd * fx:,.0f}, NZ${r.recoverable_monthly_usd * fx * 12:,.0f} a year)",
@@ -52,7 +52,7 @@ def summary(r: Results) -> str:
     lines += ["", "Spikes:"]
     for x in r.spikes.itertuples():
         lines.append(f"  {x.source} ({x.tool}) {x.month}: US${x.previous_usd:,.0f} -> US${x.spend_usd:,.0f} "
-                     f"(+{x.increase_pct:.0f}%), owner: {x.owner or 'NONE'}{'  << FLAG' if x.flagged else ''}")
+                     f"(+{x.increase_pct:.0f}%), owner: {r.name_of(x.owner)}{'  << FLAG' if x.flagged else ''}")
     lines += ["", "Keep, fix or stop:"]
     for v in r.verdicts:
         lines.append(f"  {v.call:5} {v.tool}: {v.reason}")
@@ -60,10 +60,18 @@ def summary(r: Results) -> str:
 
 
 def run(exports: Path, settings_path: Path, out: Path, pseudonymise: bool) -> Results:
+    from spendlens import board_pdf, dashboard
+    from spendlens.pseudonyms import pseudonymise as hide_names
+
     settings = load_settings(settings_path)
-    rows, _ = load_all(settings, exports)
+    rows, staff = load_all(settings, exports)
+    if pseudonymise:
+        rows = hide_names(rows, staff)
     results = build(rows, settings)
     print(summary(results))
+    d = dashboard.render(results, out / "dashboard.html", pseudonymise)
+    b = board_pdf.render(results, out / "board_summary.pdf", pseudonymise)
+    print(f"\nWrote {d}\nWrote {b}")
     return results
 
 

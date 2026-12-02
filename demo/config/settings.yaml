@@ -1,5 +1,6 @@
 # Settings for the Ashby Garden Supplies demo. Copy this file (and the mappers folder) for a client.
-company: Ashby Garden Supplies (fictional demo)
+company: Ashby Garden Supplies
+demo: true                  # marks every output "Fictional demo company, synthetic data"
 
 period:
   start: 2026-06-01
@@ -8,6 +9,9 @@ period:
 currency:
   usd_to_nzd: 1.70          # NZD per 1 USD. Set this to the rate you want before a real run.
   rate_date: 2026-12-01     # printed on every output next to the rate
+  rate_source:              # where the rate came from, eg "Reserve Bank of New Zealand B1 series".
+  rate_source_date:         # the date of that published rate. Leave both blank and the outputs
+                            # say the rate is illustrative.
 
 idle:
   min_active_days: 4        # a seat with fewer active days than this in a month is idle

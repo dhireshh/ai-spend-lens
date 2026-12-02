@@ -41,6 +41,12 @@ class Results:
     def total_usd(self) -> float:
         return float(self.rows["total_cost_usd"].sum())
 
+    def name_of(self, person_id) -> str:
+        if not isinstance(person_id, str) or not person_id:
+            return "Nobody"
+        hit = self.rows.loc[self.rows["person_id"] == person_id, "person"]
+        return str(hit.iloc[0]) if len(hit) else person_id
+
     @property
     def copilot_idle(self) -> pd.DataFrame:
         return self.idle[self.idle["tool"] == "Microsoft 365 Copilot"]
