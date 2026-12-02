@@ -12,7 +12,7 @@ Vendors bill API use by key, not by person, so settings.yaml carries a list like
       - vendor: anthropic
         key_id: apikey_01xyz
         name: Finance forecasting script
-        person: jo.smith@example.co.nz
+        person: jo.smith@client.example
 """
 
 from __future__ import annotations
