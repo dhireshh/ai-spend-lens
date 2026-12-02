@@ -35,6 +35,7 @@ def _story(r: Results, scale: float, pseudonymised: bool):
 
     h1 = style("h1", 17 * scale, bold=True, space=2)
     sub = style("sub", base * 0.92, colour=SECOND, space=8)
+    scope_line = style("scope", base * 0.92, colour=SECOND, space=1)
     label = style("label", base, colour=SECOND, space=0)
     hero = style("hero", 24 * scale, bold=True, space=2, leading=1.15)
     note = style("note", base * 0.92, colour=SECOND, space=0)
@@ -43,13 +44,17 @@ def _story(r: Results, scale: float, pseudonymised: bool):
     cell = style("cell", base * 0.95, space=0)
 
     hl = headlines(r)
+    sc = r.scope
     width = A4[0] - 36 * mm - 12   # the frame keeps 6pt padding each side
     period = f"{r.rows['date'].min():%-d %B %Y} to {r.rows['date'].max():%-d %B %Y}"
+    short_period = f"{r.rows['date'].min():%B} to {r.rows['date'].max():%B %Y}"
     f = findings(r)
     story = [
         Paragraph(f"AI spend review: {escape(s.company)}", h1),
-        Paragraph(escape(f"Board summary. {period}. Teams only: named actions are in licence_actions.csv, for the "
-                         f"licence admin."), sub),
+        Paragraph(escape(f"{sc.company}{', ' + sc.description if sc.description else ''}, {sc.headcount:,} staff. "
+                         f"{short_period}. {len(sc.tools)} tools in scope, covering {sc.covered_share:.0%} of staff."),
+                  scope_line),
+        Paragraph(escape(f"Not covered: {sc.not_covered_text}. The totals do not include these."), sub),
     ]
     heads = Table([[[Paragraph(escape(hl[f"{k}_label"]), label), Paragraph(escape(hl[f"{k}_value"]), hero),
                      Paragraph(escape(hl[f"{k}_note"]), note)] for k in ("seat", "usage")]],
@@ -117,7 +122,7 @@ def _decorate(r: Results):
         canvas.setFont("Helvetica", 7.5)
         canvas.drawString(18 * mm, 12 * mm, s.rate_label)
         canvas.drawString(18 * mm, 8.5 * mm, "Worked out on this computer from export files. Nothing was sent anywhere. "
-                                             "Full detail and method: dashboard.html.")
+                                             "Teams only: named actions are in licence_actions.csv. Detail: dashboard.html.")
         if s.is_demo:
             canvas.setFont("Helvetica-Bold", 7.5)
             canvas.drawString(18 * mm, 15.5 * mm, DEMO_MARK + ".")

@@ -8,6 +8,7 @@ import pandas as pd
 
 from spendlens import analysis as an
 from spendlens.config import Settings
+from spendlens.scope import Scope, build_scope
 from spendlens.verdicts import Verdict, decide
 
 
@@ -28,6 +29,7 @@ class Results:
     recoverable: pd.DataFrame
     verdicts: list[Verdict]
     value_check: dict[str, float]     # usage spend that needs a value check, latest month
+    scope: Scope
 
     @property
     def fx(self) -> float:
@@ -72,6 +74,7 @@ def build(rows: pd.DataFrame, settings: Settings) -> Results:
         seat_months=sm, idle=an.idle_by_tool_month(sm),
         concentration=conc,
         value_check=an.value_check_spend(rows, list(conc.top["person_id"]), month),
+        scope=build_scope(rows, settings, month),
         overlap=ov, spikes=spk, recoverable=an.recoverable_seats(sm, ov, month),
         verdicts=decide(rows, sm, ov, spk, settings.overlap_groups, month, settings.usd_to_nzd,
                         settings.verdicts),

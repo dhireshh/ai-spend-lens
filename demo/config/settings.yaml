@@ -2,6 +2,25 @@
 company: Ashby Garden Supplies
 demo: true                  # marks every output "Fictional demo company, synthetic data"
 
+# What the review covers. Shown in the Scope section of both outputs.
+scope:
+  description: an online garden supplies business   # completes "<company> is ..."
+  # headcount: 200          # optional; defaults to the staff list
+  # teams: {Customer service: 70}   # optional; defaults to the staff list's team counts
+  tools:                    # what each tool is used for; source overrides the reader's default label
+    Microsoft 365 Copilot: {used_for: "Writing, email, meeting and spreadsheet help in Microsoft 365"}
+    OpenAI API: {used_for: Customer service chatbot plus two staff scripts}
+    Anthropic API: {used_for: "Staff scripts in finance, marketing and the app team"}
+    Cursor: {used_for: Coding assistant for the website and app team}
+    Codex: {used_for: Coding agent for the website and app team}
+    GitHub Copilot: {used_for: Coding assistant for the website and app team}
+    Kiro: {used_for: Coding assistant for the website and app team}
+    Rovo: {used_for: Search and answers across Jira and Confluence}
+  not_covered:              # tools known or suspected to be in use with no data
+    - Personal ChatGPT accounts
+    - AI features inside Canva
+    - AI features inside Xero
+
 period:
   start: 2026-06-01
   end: 2026-11-30

@@ -358,6 +358,23 @@ licence admin.</p></header>""")
 <p class="lede">{esc(hl['basis'])}</p>
 <div class="tiles">{tile_html}</div></section>""")
 
+    # Scope: straight after the headline
+    sc = r.scope
+    team_rows = [[t, n, k] for t, n, k in sc.teams]
+    tool_rows = [[x.tool, x.used_for, f"{int(x.seats):,}" if pd.notna(x.seats) else "Pay per use", x.active_users,
+                  nzd(x.cost_usd, fx), x.source] for x in sc.tools.itertuples()]
+    nc_items = "".join(f"<li>{esc(x)}</li>" for x in sc.not_covered) or "<li>Nothing listed in the settings.</li>"
+    parts.append(f"""<section class="card"><h2>Scope</h2>
+<p class="lede">{esc(sc.sentence)} The data covers {sc.covered_people:,} of {sc.headcount:,} staff
+({sc.covered_share:.0%}): everyone who holds a seat or used a tool below.</p>
+<div class="grid2"><div><h3>Teams</h3>{table(["Team", "Staff", "In the data"], team_rows, num_cols={1, 2})}</div>
+<div><h3>Not covered</h3><p class="lede">Known or suspected to be in use, with no data. <strong>The totals on this
+page do not include these.</strong></p><ul class="lede">{nc_items}</ul></div></div>
+<h3>Tools in scope ({len(sc.tools)})</h3>
+{table(["Tool", "Used for", "Seats", f"Active users, {mon(r.month)} (any use)", f"Cost, {mon(r.month)}", "Data source"],
+       tool_rows, num_cols={2, 4})}
+</section>""")
+
     vrows = [[call_badge(v.call), v.tool, nzd(v.monthly_cost_usd, fx), v.reason] for v in r.verdicts]
     parts.append(f"""<section class="card"><h2>Keep, fix or stop</h2>
 <p class="lede">One call per tool, with the reason. Every call and its cost is based on {mon(r.month)}. The rules are

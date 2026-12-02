@@ -146,3 +146,53 @@ def test_concentration_chart_is_labelled_by_rank_only(demo_inputs, tmp_path):
     assert labels[:5] == ["1", "2", "3", "4", "5"] and labels[5].startswith("Everyone else (")
     assert not any(t in chart for t in r.rows["team"].unique())
     assert "3 in Website and app, 1 in Finance and HR, 1 in Marketing" in html
+
+
+# ---------- scope ----------
+
+def test_scope_comes_from_config_and_the_staff_list(demo_inputs):
+    settings, rows, staff = demo_inputs
+    r = build(rows, settings)
+    sc = r.scope
+    assert sc.sentence == "Ashby Garden Supplies is an online garden supplies business with 200 staff."
+    assert sc.headcount == 200 == len(staff)
+    assert dict((t, n) for t, n, _ in sc.teams) == staff["team"].value_counts().to_dict()
+    assert sc.covered_people == 120 and sc.covered_share == pytest.approx(0.6)
+    assert sc.not_covered == ["Personal ChatGPT accounts", "AI features inside Canva", "AI features inside Xero"]
+    assert sc.not_covered_text == "personal ChatGPT accounts, AI features inside Canva and AI features inside Xero"
+    tools = sc.tools.set_index("tool")
+    assert len(tools) == 8
+    assert tools.loc["Microsoft 365 Copilot", "seats"] == 120
+    assert pd.isna(tools.loc["OpenAI API", "seats"])
+    assert tools.loc["OpenAI API", "active_users"] == "2 people and 1 shared service"
+    assert tools.loc["Cursor", "source"] == "CSV export (cursor_usage.csv)"
+    assert tools["cost_usd"].sum() == pytest.approx(r.rows.loc[r.rows["month"] == r.month, "total_cost_usd"].sum())
+
+
+def test_scope_config_overrides_headcount_teams_and_source(demo_inputs):
+    settings, rows, _ = demo_inputs
+    settings = load_settings(ROOT / "demo" / "config" / "settings.yaml")
+    settings.staff_teams = {"Customer service": 70}
+    settings.scope = {"description": "a test business.", "headcount": 250, "teams": {"A": 200, "B": 50},
+                      "tools": {"Cursor": {"source": "Cursor admin export"}}, "not_covered": []}
+    sc = build(rows, settings).scope
+    assert sc.sentence == "Ashby Garden Supplies is a test business with 250 staff."
+    assert [t for t, _, _ in sc.teams] == ["A", "B"]
+    assert sc.tools.set_index("tool").loc["Cursor", "source"] == "Cursor admin export"
+    assert sc.not_covered_text == "nothing listed"
+
+
+def test_scope_on_dashboard_after_headline_and_on_pdf(demo_inputs, tmp_path, plain_pdf):
+    settings, rows, _ = demo_inputs
+    r = build(rows, settings)
+    html = dashboard.render(r, tmp_path / "d.html", False).read_text()
+    head, scope, calls = (html.index("Usage spend that needs a value check"), html.index("<h2>Scope</h2>"),
+                          html.index("<h2>Keep, fix or stop</h2>"))
+    assert head < scope < calls
+    assert "The totals on this\npage do not include these." in html and "Tools in scope (8)" in html
+    assert "AI features inside Xero" in html
+    pdf_path = board_pdf.render(r, tmp_path / "b.pdf", False)
+    pdf = pdf_text(pdf_path)
+    assert "8 tools in scope, covering 60% of staff" in pdf
+    assert "The totals do not include these." in pdf and "AI features inside Canva" in pdf
+    assert len(re.findall(rb"/Type /Page\b", pdf_path.read_bytes())) == 1

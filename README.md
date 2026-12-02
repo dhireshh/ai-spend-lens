@@ -37,6 +37,8 @@ The demo uses a **fictional company with synthetic data**: Ashby Garden Supplies
 
 Running it on the demo gives this:
 
+**Scope.** The data covers 8 tools and 120 of the 200 staff (60%). It does not cover personal ChatGPT accounts or the AI features inside Canva and Xero, which are known or suspected to be in use but have no data. The totals do not include them. Both outputs say this near the top.
+
 There are two headline numbers, both for November 2026:
 
 - **Seat spend that could be recovered: NZ$3,992 a month** (NZ$47,899 a year). Seats nobody uses, or that duplicate another tool the same person uses more.
@@ -86,7 +88,7 @@ This writes the demo exports to `output/demo/exports/`, then writes `dashboard.h
 
 ### On a client's real exports
 
-1. Copy `config/client-template/` and fill in `settings.yaml`: company name, period, exchange rate, which API key belongs to whom, and which tools do the same job.
+1. Copy `config/client-template/` and fill in `settings.yaml`: company name and a short description, period, exchange rate, which API key belongs to whom, which tools do the same job, what each tool is used for, and any tools known to be in use that have no data.
 2. Put the exports in one folder, laid out as the settings file says (see "What it reads" below).
 3. Run:
 
@@ -181,6 +183,7 @@ These were checked against each vendor's official documentation on 2 December 20
 
 ## How the numbers are worked out
 
+- **Scope.** Headcount and teams come from the staff list, unless the settings file gives them. A person counts as covered when they hold a seat or used a tool in the data. Each tool's data source is the export it was read from, unless the settings file names one. Tools listed under `not_covered` are shown on both outputs with a plain statement that the totals leave them out.
 - **Common format.** Every input becomes rows of: person, team, tool, date, seat cost, tokens in, tokens out, usage cost, and whether they were active that day. A monthly seat price is spread across the days of the month, so any month adds back up to one seat price.
 - **Currency.** All sums are done in US dollars, as billed, then shown in NZ dollars at the rate in the settings file. The rate is printed on both outputs.
 - **Idle seat.** A paid seat with fewer than 4 active days in a calendar month.

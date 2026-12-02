@@ -27,6 +27,10 @@ class Settings:
     api_keys: list[dict[str, Any]]
     verdicts: dict[str, float] = field(default_factory=dict)
     is_demo: bool = False
+    scope: dict[str, Any] = field(default_factory=dict)          # company description, tools, not covered
+    # Filled in when the exports are read:
+    tool_sources: dict[str, str] = field(default_factory=dict)   # tool -> where its data came from
+    staff_teams: dict[str, int] = field(default_factory=dict)    # team -> headcount from the staff list
     rate_source: str = ""        # blank means the rate is illustrative
     rate_source_date: str = ""
     mappers: list[dict[str, Any]] = field(default_factory=list)
@@ -84,6 +88,7 @@ def load_settings(path: str | Path) -> Settings:
         verdicts={k: float(v) for k, v in (raw.get("verdicts") or {}).items()},
         mappers=mappers,
         is_demo=bool(raw.get("demo", False)),
+        scope=dict(raw.get("scope") or {}),
         rate_source=str(currency.get("rate_source") or ""),
         rate_source_date=str(currency.get("rate_source_date") or ""),
     )
