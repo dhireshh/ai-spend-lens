@@ -1,5 +1,11 @@
 # AI spend lens
 
+![Top of the demo dashboard: the two headline numbers, the scope, and a keep, fix or stop call for each tool](docs/sample/dashboard_top.png)
+
+[View the live dashboard](https://dhireshh.github.io/ai-spend-lens/sample/dashboard.html) · [Board summary PDF](docs/sample/board_summary.pdf)
+
+*Fictional demo company, synthetic data.*
+
 A tool that reads a company's AI billing and usage exports and answers three questions:
 
 1. Where is the AI money going?
@@ -17,7 +23,7 @@ The dashboard and the PDF show teams only, never a person's name. Named people a
 **See the sample outputs** from the fictional demo company:
 
 - [Board summary (PDF, one page)](docs/sample/board_summary.pdf)
-- [Dashboard (HTML)](docs/sample/dashboard.html). GitHub shows this file as code, so download it and open it in a web browser. It works offline.
+- [Dashboard (live web page)](https://dhireshh.github.io/ai-spend-lens/sample/dashboard.html). The file itself is [docs/sample/dashboard.html](docs/sample/dashboard.html), and it also works offline.
 - [Licence actions (CSV)](docs/sample/licence_actions.csv), with staff names replaced by pseudonyms.
 
 Everything runs on your own computer. No data is sent anywhere, and no AI is used to read the client's data.
@@ -70,13 +76,14 @@ The exchange rate in the demo is **NZ$1.70 per US$1. It is illustrative, set in 
 
 ## How to run it
 
-You need Python 3.13. On a Mac with Homebrew:
+You need Python 3.13 or later. From the project folder:
 
 ```
-brew install python@3.13
-/opt/homebrew/opt/python@3.13/bin/python3.13 -m venv .venv
+python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
+
+On Windows, use `py -m venv .venv`, then write `.venv\Scripts\` wherever this guide says `.venv/bin/`.
 
 ### On the demo data
 
