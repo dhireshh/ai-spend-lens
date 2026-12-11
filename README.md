@@ -6,6 +6,10 @@
 
 *Fictional demo company, synthetic data.*
 
+Part 1 of a series of open tools on getting a return from AI spend. 
+Part 2, the [AI register and intake kit](https://github.com/dhireshh/ai-register-kit), gives an owner to the unowned spend this tool finds. 
+[About the series](https://github.com/dhireshh).
+
 A tool that reads a company's AI billing and usage exports and answers three questions:
 
 1. Where is the AI money going?
