@@ -13,7 +13,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from xml.sax.saxutils import escape
 
-from spendlens.dashboard import DEMO_MARK, findings, headlines, mon, nzd, usd
+from spendlens.dashboard import DEMO_MARK, SERIES_TEXT, findings, headlines, mon, nzd, usd
 from spendlens.results import Results
 
 INK = colors.HexColor("#191919")
@@ -126,6 +126,8 @@ def _decorate(r: Results):
         if s.is_demo:
             canvas.setFont("Helvetica-Bold", 7.5)
             canvas.drawString(18 * mm, 15.5 * mm, DEMO_MARK + ".")
+            canvas.setFont("Helvetica", 7.5)
+            canvas.drawString(18 * mm, 5 * mm, SERIES_TEXT)
         canvas.restoreState()
     return draw
 

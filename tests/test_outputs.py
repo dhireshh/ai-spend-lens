@@ -132,8 +132,22 @@ def test_real_run_has_no_demo_mark(demo_inputs, tmp_path):
 def test_dashboard_is_self_contained(demo_inputs, tmp_path):
     settings, rows, _ = demo_inputs
     html = dashboard.render(build(rows, settings), tmp_path / "d.html", False).read_text()
-    assert not re.search(r"(src|href)\s*=\s*[\"']?(https?:)?//", html)
+    no_links = re.sub(r"<a\s[^>]*>", "", html)  # clickable links are fine; nothing may load from the web
+    assert not re.search(r"(src|href)\s*=\s*[\"']?(https?:)?//", no_links)
     assert "@import" not in html and "fetch(" not in html
+
+
+def test_series_footer_on_demo_dashboard_and_pdf(demo_inputs, tmp_path, plain_pdf):
+    settings, rows, _ = demo_inputs
+    r = build(rows, settings)
+    html = dashboard.render(r, tmp_path / "d.html", False).read_text()
+    foot = html[html.index("<footer>"):html.index("</footer>")]
+    text = re.sub(r"<[^>]+>", "", foot)
+    assert dashboard.SERIES_TEXT in text
+    for url in ("https://github.com/dhireshh/ai-spend-lens", "https://github.com/dhireshh"):
+        assert re.search(rf'<a href="{re.escape(url)}" target="_blank" rel="noopener">', foot)
+    assert dashboard.DEMO_MARK in foot
+    assert "github.com/dhireshh/ai-spend-lens" in pdf_text(board_pdf.render(r, tmp_path / "b.pdf", False))
 
 
 def test_concentration_chart_is_labelled_by_rank_only(demo_inputs, tmp_path):

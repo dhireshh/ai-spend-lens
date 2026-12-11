@@ -48,6 +48,7 @@ svg .hit{cursor:default} svg .hit:hover,svg .hit:focus{opacity:.8;outline:none}
 border-radius:6px;padding:6px 9px;font-size:12.5px;box-shadow:0 2px 10px rgba(0,0,0,.12);display:none;z-index:10;max-width:260px}
 #tip b{display:block;font-size:14px}
 footer{color:var(--text-secondary);font-size:12.5px;margin-top:28px;border-top:1px solid var(--grid);padding-top:12px}
+footer .series{margin-top:6px} footer .series a{color:inherit}
 .main-tool{font-weight:700}
 @media print{.banner{position:fixed;top:0;left:0;right:0}main{padding-top:40px}.card{break-inside:avoid}
 details{display:block}details>*{display:block}footer .demo{position:fixed;bottom:0;left:0;right:0;text-align:center}}
@@ -124,7 +125,7 @@ call also asks for a check of what that usage produces.</td></tr>
 <tr><td>Privacy</td><td>Worked out on this computer from export files. Nothing was sent anywhere. This page shows teams
 only; named people are in licence_actions.csv, which uses pseudonyms.</td></tr>
 </tbody></table></section>
-<footer><div class="demo"><strong>Fictional demo company, synthetic data.</strong></div>Exchange rate NZ$1.70 per US$1 is illustrative, set in config (dated 2026-12-01). It is not a market rate. Generated 2 December 2026 by AI spend lens.</footer>
+<footer><div class="demo"><strong>Fictional demo company, synthetic data.</strong></div>Exchange rate NZ$1.70 per US$1 is illustrative, set in config (dated 2026-12-01). It is not a market rate. Generated 11 December 2026 by AI spend lens.<div class="series">Code for this dashboard: <a href="https://github.com/dhireshh/ai-spend-lens" target="_blank" rel="noopener">github.com/dhireshh/ai-spend-lens</a> · Part 1 of a series. See all builds: <a href="https://github.com/dhireshh" target="_blank" rel="noopener">github.com/dhireshh</a></div></footer>
 </main><div id="tip" role="tooltip"></div></div><script>
 (function(){var tip=document.getElementById('tip');
 function show(e){var t=e.currentTarget;var r=t.getBoundingClientRect();tip.textContent='';

@@ -16,6 +16,9 @@ from spendlens.results import Results
 from spendlens.verdicts import DEFAULTS as VERDICT_DEFAULTS
 
 DEMO_MARK = "Fictional demo company, synthetic data"
+CODE_URL = "https://github.com/dhireshh/ai-spend-lens"
+SERIES_URL = "https://github.com/dhireshh"
+SERIES_TEXT = "Code for this dashboard: github.com/dhireshh/ai-spend-lens · Part 1 of a series. See all builds: github.com/dhireshh"
 
 CSS = """
 .viz-root{color-scheme:light;--surface-1:#ffffff;--page:#f9f9f9;--text-primary:#191919;--text-secondary:#666666;
@@ -64,6 +67,7 @@ svg .hit{cursor:default} svg .hit:hover,svg .hit:focus{opacity:.8;outline:none}
 border-radius:6px;padding:6px 9px;font-size:12.5px;box-shadow:0 2px 10px rgba(0,0,0,.12);display:none;z-index:10;max-width:260px}
 #tip b{display:block;font-size:14px}
 footer{color:var(--text-secondary);font-size:12.5px;margin-top:28px;border-top:1px solid var(--grid);padding-top:12px}
+footer .series{margin-top:6px} footer .series a{color:inherit}
 .main-tool{font-weight:700}
 @media print{.banner{position:fixed;top:0;left:0;right:0}main{padding-top:40px}.card{break-inside:avoid}
 details{display:block}details>*{display:block}footer .demo{position:fixed;bottom:0;left:0;right:0;text-align:center}}
@@ -525,12 +529,17 @@ only; named people are in licence_actions.csv{", which uses pseudonyms" if pseud
 
     demo_banner = f'<div class="banner" role="note">{DEMO_MARK}</div>' if demo else ""
     demo_foot = f'<div class="demo"><strong>{DEMO_MARK}.</strong></div>' if demo else ""
+    link = '<a href="{0}" target="_blank" rel="noopener">{1}</a>'
+    series_foot = ('<div class="series">Code for this dashboard: '
+                   + link.format(CODE_URL, "github.com/dhireshh/ai-spend-lens")
+                   + ' · Part 1 of a series. See all builds: '
+                   + link.format(SERIES_URL, "github.com/dhireshh") + '</div>') if demo else ""
     page = f"""<!DOCTYPE html>
 <html lang="en-NZ"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI spend review: {esc(s.company)}{" (" + DEMO_MARK + ")" if demo else ""}</title>
 <style>{CSS}</style></head>
 <body><div class="viz-root">{demo_banner}<main>{"".join(parts)}
-<footer>{demo_foot}{esc(s.rate_label)} Generated {date.today():%-d %B %Y} by AI spend lens.</footer>
+<footer>{demo_foot}{esc(s.rate_label)} Generated {date.today():%-d %B %Y} by AI spend lens.{series_foot}</footer>
 </main><div id="tip" role="tooltip"></div></div><script>{JS}</script></body></html>"""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(page, encoding="utf-8")
